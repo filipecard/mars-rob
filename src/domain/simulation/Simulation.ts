@@ -78,9 +78,21 @@ export type SimulationEvent = { tick: number; robot: number } & (
   | { kind: 'withdrawn'; item: ItemKind; count: number }
   | { kind: 'unloaded'; count: number }
   // RN27
-  | { kind: 'mined'; item: ItemKind; at: Position; depleted: boolean; dropped?: true }
+  | {
+      kind: 'mined';
+      item: ItemKind;
+      at: Position;
+      depleted: boolean;
+      dropped?: true;
+    }
   | { kind: 'rockMined'; at: Position; dropped?: true }
-  | { kind: 'chopped'; logs: number; wood?: ItemKind; at: Position; dropped?: number }
+  | {
+      kind: 'chopped';
+      logs: number;
+      wood?: ItemKind;
+      at: Position;
+      dropped?: number;
+    }
   // RN28
   | { kind: 'upgraded'; upgrade: UpgradeKind; level: number }
   | { kind: 'failed'; action: ActionKind; reason: FailReason }
@@ -294,8 +306,12 @@ export class Simulation {
     this.world.advance(
       (position) => this.fleet.robotAt(position) !== undefined,
     );
-    if (this.world.warehouse.has({ branch: 7, stone: 4 })) this.world.tutorialStep(2);
-    if (this.fleet.robots.some((robot) => robot.hasPickaxe && robot.axeLevel > 0)) this.world.tutorialStep(3);
+    if (this.world.warehouse.has({ branch: 7, stone: 4 }))
+      this.world.tutorialStep(2);
+    if (
+      this.fleet.robots.some((robot) => robot.hasPickaxe && robot.axeLevel > 0)
+    )
+      this.world.tutorialStep(3);
     for (const robot of this.fleet.robots) {
       robot.endTick();
       robot.refreshView();
@@ -316,7 +332,10 @@ export class Simulation {
     const robot = this.fleet.robot(id);
     let cost = ACTION_COSTS[action.kind] ?? 0;
     if (action.kind in MOVES && robot.terrain.movementCost !== undefined) {
-      const destination = step(robot.position, toAbsolute(robot.orientation, MOVES[action.kind as keyof typeof MOVES]));
+      const destination = step(
+        robot.position,
+        toAbsolute(robot.orientation, MOVES[action.kind as keyof typeof MOVES]),
+      );
       cost = robot.terrain.movementCost(destination);
     }
     if (!robot.canAfford(cost)) {
@@ -333,9 +352,14 @@ export class Simulation {
   #perform(id: number, robot: Robot, action: Action): boolean {
     switch (action.kind) {
       case 'hold':
-        return (typeof action.item === 'number'
-          ? robot.selectQuickSlot(action.item - 1)
-          : robot.selectQuickSlot(robot.quickInventory.selected, action.item)) || this.#fail(id, 'hold', 'wrongItem');
+        return (
+          (typeof action.item === 'number'
+            ? robot.selectQuickSlot(action.item - 1)
+            : robot.selectQuickSlot(
+                robot.quickInventory.selected,
+                action.item,
+              )) || this.#fail(id, 'hold', 'wrongItem')
+        );
       case 'forward':
       case 'backward':
       case 'stepRight':
@@ -364,7 +388,10 @@ export class Simulation {
       case 'collect':
         return this.#collect(id, robot, action.item);
       case 'discard': {
-        const item = typeof action.item === 'number' ? robot.cargo.list()[action.item] : action.item;
+        const item =
+          typeof action.item === 'number'
+            ? robot.cargo.list()[action.item]
+            : action.item;
         if (item === undefined || robot.cargo.count(item) < action.count) {
           return this.#fail(id, 'discard', 'nothing');
         }
@@ -392,13 +419,10 @@ export class Simulation {
         const items = robot.cargo.list();
         const count = items.length;
         if (
-          !this.world.placeItemsNearby(
-            robot.position,
-            items,
-            (position) =>
-              this.fleet.robots.some((occupant) =>
-                occupant.position.equals(position),
-              ),
+          !this.world.placeItemsNearby(robot.position, items, (position) =>
+            this.fleet.robots.some((occupant) =>
+              occupant.position.equals(position),
+            ),
           )
         ) {
           return this.#fail(id, 'discardAll', 'full');
@@ -419,51 +443,93 @@ export class Simulation {
       case 'chop':
         return this.#chop(id, robot);
       case 'craft': {
-        const recipe = RECIPES.find((entry) => entry.product === action.product);
+        const recipe = RECIPES.find(
+          (entry) => entry.product === action.product,
+        );
         const atBase = this.world.isBase(robot.position);
-        if (!recipe || action.product === 'bridge' || !this.world.knowsRecipe(recipe)) return this.#fail(id, 'craft', 'missing');
-        if (!atBase && (recipe.station === 'base' || !this.world.isWorkbench(robot.position))) {
+        if (
+          !recipe ||
+          action.product === 'bridge' ||
+          !this.world.knowsRecipe(recipe)
+        )
+          return this.#fail(id, 'craft', 'missing');
+        if (
+          !atBase &&
+          (recipe.station === 'base' || !this.world.isWorkbench(robot.position))
+        ) {
           return this.#fail(id, 'craft', 'notAtBase');
         }
         const materials = atBase ? this.world.warehouse : robot.cargo;
         if (action.product === 'axe' || action.product === 'pickaxe') {
-          if ((action.product === 'axe' ? robot.axeLevel : robot.pickaxeLevel) > 0) {
+          if (
+            (action.product === 'axe' ? robot.axeLevel : robot.pickaxeLevel) > 0
+          ) {
             return this.#fail(id, 'craft', 'maxLevel');
           }
-          if (!materials.take(recipe.ingredients)) return this.#fail(id, 'craft', 'missing');
+          if (!materials.take(recipe.ingredients))
+            return this.#fail(id, 'craft', 'missing');
           robot.applyUpgrade(action.product);
-          this.#emit(id, { kind: 'upgraded', upgrade: action.product, level: 1 });
+          this.#emit(id, {
+            kind: 'upgraded',
+            upgrade: action.product,
+            level: 1,
+          });
           return true;
         }
         const quantity = recipe.quantity ?? 1;
-        if (!materials.has(recipe.ingredients)) return this.#fail(id, 'craft', 'missing');
-        const cargoChange = atBase ? {} : Object.fromEntries(Object.entries(recipe.ingredients).map(([item, count]) => [item, -count]));
-        if (!robot.cargo.fitsItems({ ...cargoChange, [action.product]: quantity })) return this.#fail(id, 'craft', 'full');
+        if (!materials.has(recipe.ingredients))
+          return this.#fail(id, 'craft', 'missing');
+        const cargoChange = atBase
+          ? {}
+          : Object.fromEntries(
+              Object.entries(recipe.ingredients).map(([item, count]) => [
+                item,
+                -count,
+              ]),
+            );
+        if (
+          !robot.cargo.fitsItems({ ...cargoChange, [action.product]: quantity })
+        )
+          return this.#fail(id, 'craft', 'full');
         materials.take(recipe.ingredients);
-        for (let index = 0; index < quantity; index++) robot.cargo.add(action.product);
+        for (let index = 0; index < quantity; index++)
+          robot.cargo.add(action.product);
         return true;
       }
       case 'research':
-        if (!this.world.isBase(robot.position)) return this.#fail(id, 'research', 'notAtBase');
-        return this.world.research(action.item) || this.#fail(id, 'research', 'missing');
+        if (!this.world.isBase(robot.position))
+          return this.#fail(id, 'research', 'notAtBase');
+        return (
+          this.world.research(action.item) ||
+          this.#fail(id, 'research', 'missing')
+        );
       case 'captureWater':
-        if (!this.world.nearRiver(robot.position)) return this.#fail(id, 'captureWater', 'nothing');
-        if (!robot.cargo.add('water')) return this.#fail(id, 'captureWater', 'full');
+        if (!this.world.nearRiver(robot.position))
+          return this.#fail(id, 'captureWater', 'nothing');
+        if (!robot.cargo.add('water'))
+          return this.#fail(id, 'captureWater', 'full');
         return true;
       case 'buildOxygen':
-        if (!robot.heldCylinder) return this.#fail(id, action.kind, 'wrongItem');
-        if (!this.world.build(robot.position, 'oxygen')) return this.#fail(id, action.kind, 'nothing');
+        if (!robot.heldCylinder)
+          return this.#fail(id, action.kind, 'wrongItem');
+        if (!this.world.build(robot.position, 'oxygen'))
+          return this.#fail(id, action.kind, 'nothing');
         robot.useOxygen();
         robot.refreshView();
         if (this.world.colonyProgress?.oxygen) this.world.tutorialStep(5);
         return true;
       case 'buildBridge':
-        if (robot.heldItem !== 'log') return this.#fail(id, action.kind, 'wrongItem');
+        if (robot.heldItem !== 'log')
+          return this.#fail(id, action.kind, 'wrongItem');
         return this.#build(id, robot, action.kind, BRIDGE_COST, 'bridge');
       case 'breakBridge': {
         const front = step(robot.position, toAbsolute(robot.orientation, 'N'));
-        if (this.fleet.robotAt(front) !== undefined || this.world.itemAt(front) !== null ||
-          !this.world.breakBridge(front)) return this.#fail(id, action.kind, 'nothing');
+        if (
+          this.fleet.robotAt(front) !== undefined ||
+          this.world.itemAt(front) !== null ||
+          !this.world.breakBridge(front)
+        )
+          return this.#fail(id, action.kind, 'nothing');
         robot.refreshView();
         return true;
       }
@@ -472,27 +538,45 @@ export class Simulation {
       case 'layPipe':
         return this.#build(id, robot, action.kind, { pipe: 1 }, 'pipe');
       case 'buildWorkbench':
-        return this.#build(id, robot, action.kind, { workbench: 1 }, 'workbench');
+        return this.#build(
+          id,
+          robot,
+          action.kind,
+          { workbench: 1 },
+          'workbench',
+        );
       case 'till':
-        if (!robot.cargo.has({ hoe: 1 })) return this.#fail(id, 'till', 'noTool');
-        if (robot.heldItem !== 'hoe') return this.#fail(id, 'till', 'wrongItem');
-        return this.world.till(robot.position) || this.#fail(id, 'till', 'nothing');
+        if (!robot.cargo.has({ hoe: 1 }))
+          return this.#fail(id, 'till', 'noTool');
+        if (robot.heldItem !== 'hoe')
+          return this.#fail(id, 'till', 'wrongItem');
+        return (
+          this.world.till(robot.position) || this.#fail(id, 'till', 'nothing')
+        );
       case 'plant':
-        if (!robot.cargo.has({ [action.seed]: 1 })) return this.#fail(id, 'plant', 'missing');
-        if (robot.heldItem !== action.seed) return this.#fail(id, 'plant', 'wrongItem');
-        if (!this.world.sow(robot.position, action.seed)) return this.#fail(id, 'plant', 'nothing');
+        if (!robot.cargo.has({ [action.seed]: 1 }))
+          return this.#fail(id, 'plant', 'missing');
+        if (robot.heldItem !== action.seed)
+          return this.#fail(id, 'plant', 'wrongItem');
+        if (!this.world.sow(robot.position, action.seed))
+          return this.#fail(id, 'plant', 'nothing');
         return robot.cargo.take({ [action.seed]: 1 });
       case 'water':
-        if (!robot.cargo.has({ water: 1 })) return this.#fail(id, 'water', 'missing');
-        if (robot.heldItem !== 'water') return this.#fail(id, 'water', 'wrongItem');
-        if (!this.world.water(robot.position)) return this.#fail(id, 'water', 'nothing');
+        if (!robot.cargo.has({ water: 1 }))
+          return this.#fail(id, 'water', 'missing');
+        if (robot.heldItem !== 'water')
+          return this.#fail(id, 'water', 'wrongItem');
+        if (!this.world.water(robot.position))
+          return this.#fail(id, 'water', 'nothing');
         return robot.cargo.take({ water: 1 });
       case 'harvest': {
         const plot = this.world.plotAt(robot.position);
         const seed = plot?.seed;
-        if (!seed || plot.growth < 6) return this.#fail(id, 'harvest', 'nothing');
+        if (!seed || plot.growth < 6)
+          return this.#fail(id, 'harvest', 'nothing');
         const food = seed === 'wheatSeed' ? 'wheat' : 'bean';
-        if (!robot.cargo.fitsItems({ [seed]: 1, [food]: 1 })) return this.#fail(id, 'harvest', 'full');
+        if (!robot.cargo.fitsItems({ [seed]: 1, [food]: 1 }))
+          return this.#fail(id, 'harvest', 'full');
         this.world.harvest(robot.position);
         robot.cargo.add(food);
         robot.cargo.add(seed);
@@ -513,11 +597,22 @@ export class Simulation {
     }
   }
 
-  #build(id: number, robot: Robot, action: ActionKind, materials: Partial<ItemCounts>, ground: 'bridge' | 'pump' | 'pipe' | 'workbench'): boolean {
+  #build(
+    id: number,
+    robot: Robot,
+    action: ActionKind,
+    materials: Partial<ItemCounts>,
+    ground: 'bridge' | 'pump' | 'pipe' | 'workbench',
+  ): boolean {
     const front = step(robot.position, toAbsolute(robot.orientation, 'N'));
     if (!robot.cargo.has(materials)) return this.#fail(id, action, 'missing');
-    if (ground !== 'bridge' && robot.heldItem !== ground) return this.#fail(id, action, 'wrongItem');
-    if (this.fleet.robotAt(front) !== undefined || !this.world.build(front, ground)) return this.#fail(id, action, 'nothing');
+    if (ground !== 'bridge' && robot.heldItem !== ground)
+      return this.#fail(id, action, 'wrongItem');
+    if (
+      this.fleet.robotAt(front) !== undefined ||
+      !this.world.build(front, ground)
+    )
+      return this.#fail(id, action, 'nothing');
     robot.cargo.take(materials);
     robot.refreshView();
     return true;
@@ -528,7 +623,8 @@ export class Simulation {
     try {
       const robot = this.fleet.move(id, Command.parse(letter));
       this.world.tutorialStep(1);
-      if (this.world.isBase(robot.position) && robot.cargo.count('water') > 0) this.world.tutorialStep(4);
+      if (this.world.isBase(robot.position) && robot.cargo.count('water') > 0)
+        this.world.tutorialStep(4);
       this.#emit(id, {
         kind: 'moved',
         position: robot.position,
@@ -598,12 +694,14 @@ export class Simulation {
 
   // RN25: pega o item da casa onde o robô está
   #collect(id: number, robot: Robot, requested?: ItemKind | number): boolean {
-    const items = requested === undefined ? null : this.world.itemsAt(robot.position);
-    const item = requested === undefined
-      ? this.world.itemAt(robot.position)
-      : typeof requested === 'number'
-        ? items?.[requested]
-        : items?.find((kind) => kind === requested);
+    const items =
+      requested === undefined ? null : this.world.itemsAt(robot.position);
+    const item =
+      requested === undefined
+        ? this.world.itemAt(robot.position)
+        : typeof requested === 'number'
+          ? items?.[requested]
+          : items?.find((kind) => kind === requested);
     if (item == null) {
       return this.#fail(id, 'collect', 'nothing');
     }
@@ -617,11 +715,19 @@ export class Simulation {
     return true;
   }
 
-  #withdraw(id: number, robot: Robot, selection: ItemKind | number, count: number): boolean {
+  #withdraw(
+    id: number,
+    robot: Robot,
+    selection: ItemKind | number,
+    count: number,
+  ): boolean {
     if (!this.world.isBase(robot.position)) {
       return this.#fail(id, 'withdraw', 'notAtBase');
     }
-    const item = typeof selection === 'number' ? this.world.warehouse.list()[selection] : selection;
+    const item =
+      typeof selection === 'number'
+        ? this.world.warehouse.list()[selection]
+        : selection;
     if (item === undefined || this.world.warehouse.count(item) < count) {
       return this.#fail(id, 'withdraw', 'nothing');
     }
@@ -635,11 +741,19 @@ export class Simulation {
     return true;
   }
 
-  #discardWarehouse(id: number, robot: Robot, selection: ItemKind | number, count: number): boolean {
+  #discardWarehouse(
+    id: number,
+    robot: Robot,
+    selection: ItemKind | number,
+    count: number,
+  ): boolean {
     if (!this.world.isBase(robot.position)) {
       return this.#fail(id, 'discardWarehouse', 'notAtBase');
     }
-    const item = typeof selection === 'number' ? this.world.warehouse.list()[selection] : selection;
+    const item =
+      typeof selection === 'number'
+        ? this.world.warehouse.list()[selection]
+        : selection;
     if (item === undefined || this.world.warehouse.count(item) < count) {
       return this.#fail(id, 'discardWarehouse', 'nothing');
     }
@@ -647,8 +761,13 @@ export class Simulation {
       this.world.dropItem(robot.position, item);
     } else {
       const dropped = Array.from({ length: count }, () => item);
-      const placed = this.world.placeItemsNearby(this.world.base, dropped, (position) =>
-        this.fleet.robots.some((occupant) => occupant.position.equals(position)),
+      const placed = this.world.placeItemsNearby(
+        this.world.base,
+        dropped,
+        (position) =>
+          this.fleet.robots.some((occupant) =>
+            occupant.position.equals(position),
+          ),
       );
       if (!placed) return this.#fail(id, 'discardWarehouse', 'full');
     }
@@ -679,13 +798,21 @@ export class Simulation {
     if (!robot.hasPickaxe) {
       return this.#fail(id, 'mine', 'noTool');
     }
-    if (robot.heldItem !== 'pickaxe') return this.#fail(id, 'mine', 'wrongItem');
+    if (robot.heldItem !== 'pickaxe')
+      return this.#fail(id, 'mine', 'wrongItem');
     const front = step(robot.position, toAbsolute(robot.orientation, 'N'));
     if (this.world.isOre(front)) {
       const mineral = this.world.oreMineral(front);
       const requiredLevel =
-        mineral === 'diamond' ? 4 : mineral === 'gold' ? 3 : mineral === 'iron' ? 2 : 1;
-      if (robot.pickaxeLevel < requiredLevel) return this.#fail(id, 'mine', 'noTool');
+        mineral === 'diamond'
+          ? 4
+          : mineral === 'gold'
+            ? 3
+            : mineral === 'iron'
+              ? 2
+              : 1;
+      if (robot.pickaxeLevel < requiredLevel)
+        return this.#fail(id, 'mine', 'noTool');
       if (mineral === null) return this.#fail(id, 'mine', 'nothing');
       const result = this.world.mine(front);
       if (result === null) return this.#fail(id, 'mine', 'nothing');
@@ -705,7 +832,11 @@ export class Simulation {
     const stored = robot.cargo.add('stone');
     if (!stored) this.world.dropItem(robot.position, 'stone');
     robot.refreshView();
-    this.#emit(id, { kind: 'rockMined', at: front, ...(stored ? {} : { dropped: true }) });
+    this.#emit(id, {
+      kind: 'rockMined',
+      at: front,
+      ...(stored ? {} : { dropped: true }),
+    });
     return true;
   }
 
@@ -729,7 +860,12 @@ export class Simulation {
       }
     }
     robot.refreshView();
-    this.#emit(id, { kind: 'chopped', ...result, at: front, ...(dropped > 0 ? { dropped } : {}) });
+    this.#emit(id, {
+      kind: 'chopped',
+      ...result,
+      at: front,
+      ...(dropped > 0 ? { dropped } : {}),
+    });
     return true;
   }
 }

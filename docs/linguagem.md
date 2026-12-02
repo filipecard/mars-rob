@@ -96,31 +96,31 @@ print(a); // Andarilho { limite: 10, passos: 10 }
 
 Cada ação devolve `true` se deu certo e `false` se não deu (ex.: andar contra um obstáculo).
 
-| Ação             | Efeito                                                |
-| ---------------- | ----------------------------------------------------- |
-| `forward()`      | um passo para a frente                                |
-| `backward()`     | um passo para trás                                    |
-| `stepRight()`    | um passo para a direita (sem girar)                   |
-| `stepLeft()`     | um passo para a esquerda (sem girar)                  |
-| `turnRight()`    | gira 90° para a direita                               |
-| `turnLeft()`     | gira 90° para a esquerda                              |
-| `wait()`         | fica parado um tick                                   |
-| `shareMap(id)`   | envia o mapa para o robô `id` (precisa estar ao lado) |
-| `forgetMap()`    | apaga o mapa do robô (ver abaixo)                     |
-| `goTo(x, y)`     | vai até (x, y), 1 passo por tick (ver abaixo)         |
-| `goNextTo(x, y)` | vai até uma casa ao lado de (x, y)                    |
-| `face(x, y)`     | gira para olhar para a casa adjacente (x, y)          |
-| `recharge()`     | recarrega na base                                     |
-| `collect(tipoOuÍndice?)` | pega uma unidade da casa atual, se houver espaço na carga. Sem argumento, pega o primeiro item |
-| `discard(tipoOuÍndice, quantidade?)` | descarta itens da carga. Com índice, deixa a unidade selecionada no chão sob o robô |
-| `discardAll()`   | coloca todos os itens da mochila em casas livres no mapa |
-| `withdraw(tipoOuÍndice, quantidade?)` | na base, transfere itens do armazém para a carga |
-| `discardWarehouse(tipoOuÍndice, quantidade?)` | na base, descarta itens do armazém. Com índice, deixa a unidade selecionada no chão sob o robô |
-| `unload()`       | descarrega no armazém da base todos os itens que couberem; pode ser repetido se ainda sobrar carga |
-| `mine()`         | quebra rochas ou minera cobre, ferro, ouro e diamante (exige picareta de nível adequado) |
-| `chop()`         | com o machado adequado na mão, corta a árvore à frente. A madeira que não cabe na carga fica no chão sob o robô |
-| `upgrade(tipo)`  | compra uma melhoria na base                           |
-| `stop()`         | encerra o programa (não gasta tick)                   |
+| Ação                                          | Efeito                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `forward()`                                   | um passo para a frente                                                                                          |
+| `backward()`                                  | um passo para trás                                                                                              |
+| `stepRight()`                                 | um passo para a direita (sem girar)                                                                             |
+| `stepLeft()`                                  | um passo para a esquerda (sem girar)                                                                            |
+| `turnRight()`                                 | gira 90° para a direita                                                                                         |
+| `turnLeft()`                                  | gira 90° para a esquerda                                                                                        |
+| `wait()`                                      | fica parado um tick                                                                                             |
+| `shareMap(id)`                                | envia o mapa para o robô `id` (precisa estar ao lado)                                                           |
+| `forgetMap()`                                 | apaga o mapa do robô (ver abaixo)                                                                               |
+| `goTo(x, y)`                                  | vai até (x, y), 1 passo por tick (ver abaixo)                                                                   |
+| `goNextTo(x, y)`                              | vai até uma casa ao lado de (x, y)                                                                              |
+| `face(x, y)`                                  | gira para olhar para a casa adjacente (x, y)                                                                    |
+| `recharge()`                                  | recarrega na base                                                                                               |
+| `collect(tipoOuÍndice?)`                      | pega uma unidade da casa atual, se houver espaço na carga. Sem argumento, pega o primeiro item                  |
+| `discard(tipoOuÍndice, quantidade?)`          | descarta itens da carga. Com índice, deixa a unidade selecionada no chão sob o robô                             |
+| `discardAll()`                                | coloca todos os itens da mochila em casas livres no mapa                                                        |
+| `withdraw(tipoOuÍndice, quantidade?)`         | na base, transfere itens do armazém para a carga                                                                |
+| `discardWarehouse(tipoOuÍndice, quantidade?)` | na base, descarta itens do armazém. Com índice, deixa a unidade selecionada no chão sob o robô                  |
+| `unload()`                                    | descarrega no armazém da base todos os itens que couberem; pode ser repetido se ainda sobrar carga              |
+| `mine()`                                      | quebra rochas ou minera cobre, ferro, ouro e diamante (exige picareta de nível adequado)                        |
+| `chop()`                                      | com o machado adequado na mão, corta a árvore à frente. A madeira que não cabe na carga fica no chão sob o robô |
+| `upgrade(tipo)`                               | compra uma melhoria na base                                                                                     |
+| `stop()`                                      | encerra o programa (não gasta tick)                                                                             |
 
 `goTo(x, y)` leva o robô até a casa (x, y) pelo menor caminho no mapa dele, um passo por tick e
 sem girar (anda de frente, de costas ou de lado). Ele só anda por casas que já conhece: contorna os
@@ -145,17 +145,17 @@ lugar, volta a conhecer a própria casa (como visitada) e o 3x3 em volta, igual 
 | `front()`, `back()`, `left()`, `right()` | a casa vizinha, relativa a para onde o robô olha                                                           |
 | `see()`                                  | lista das casas da visão (3x3 em volta, sem a do próprio robô)                                             |
 | `cellAt(x, y)`                           | a casa no mapa do robô (`"unknown"` se ele ainda não viu)                                                  |
-| `analyze()` ou `analyze(x, y)`            | lista todos os itens no chão da casa atual ou indicada. Fora da visão, usa a última observação do robô |
-| `warehouseItems()`                       | devolve a lista de unidades no armazém |
+| `analyze()` ou `analyze(x, y)`           | lista todos os itens no chão da casa atual ou indicada. Fora da visão, usa a última observação do robô     |
+| `warehouseItems()`                       | devolve a lista de unidades no armazém                                                                     |
 | `explored()`                             | quantas casas o robô já conhece                                                                            |
 | `nearestUnknown()`                       | a casa conhecida e livre mais próxima (em passos) de onde ele vê algo desconhecido, ou `null` (ver abaixo) |
-| `nearestItem(tipo?)`                     | item conhecido e alcançável mais próximo, como graveto, pedra ou semente |
+| `nearestItem(tipo?)`                     | item conhecido e alcançável mais próximo, como graveto, pedra ou semente                                   |
 | `nearestOre()`                           | jazida conhecida e alcançável mais próxima                                                                 |
 | `battery()`, `maxBattery()`              | carga atual e capacidade da bateria                                                                        |
 | `cargo()`, `maxCargo()`                  | espaço ocupado e capacidade do compartimento do robô                                                       |
-| `inventory()`                            | lista os itens da mochila na Saidas e devolve a lista                                                   |
+| `inventory()`                            | lista os itens da mochila na Saidas e devolve a lista                                                      |
 | `base()`                                 | posição da base (`.x`, `.y`)                                                                               |
-| `warehouse()`                            | lista os itens do armazem na Saidas e devolve os campos `used` e `capacity`                             |
+| `warehouse()`                            | lista os itens do armazem na Saidas e devolve os campos `used` e `capacity`                                |
 | `canUpgrade(tipo)`, `level(tipo)`        | se uma melhoria pode ser comprada e o nível atual                                                          |
 | `self`                                   | o próprio robô: `self.id`, `self.position`, `self.orientation` (`"north"`, `"east"`, `"south"`, `"west"`)  |
 
@@ -170,7 +170,7 @@ Uma **casa** tem:
 | `unknownAround` | quantas casas desconhecidas há no 3x3 dela (0 a 9): o que o robô descobriria parando ali |
 | `position`      | a posição (`.x`, `.y`)                                                                   |
 | `robot`         | o ID do robô que está nela, ou `null`                                                    |
-| `item`          | item no chão: graveto, pedra ou semente; `null` se não há |
+| `item`          | item no chão: graveto, pedra ou semente; `null` se não há                                |
 | `obstacle`      | obstáculo: `rock`, `tree` ou `ore`; `null` se não há                                     |
 | `isBase`        | `true` se a casa contém a base                                                           |
 
@@ -223,10 +223,6 @@ não uma função: use front().isEmpty, sem os parênteses`.
 - Quem vem de outras linguagens recebe uma dica ao escrever `not`, `and`, `or`, `===`, `!==`,
   `var` ou `const` (use `!`, `&&`, `||`, `==`, `!=` e `let`).
 
-
-
-
-
 No painel **Saidas**, abaixo do editor de scripts, aparecem os retornos das acoes e os valores das funcoes `inventory()` e `warehouse()`.
 
 Capacidade inicial: mochila com 5 espacos e armazem com 10. Cada melhoria acrescenta 5 espacos a mochila ou 10 ao armazem.
@@ -237,24 +233,24 @@ Uma pilha de até quatro troncos ocupa um espaço. `inventory()` lista unidades,
 mede espaços ocupados. Consulte o `ground` de uma casa conhecida para identificar `river`,
 `bridge`, `oxygen`, `pump` e `pipe`.
 
-| Função | O que faz |
-| --- | --- |
-| `recipe(material)` | Lista receitas descobertas, com `product`, `quantity`, `station` e `ingredients`. Use o nome do inventário entre aspas, como `print(recipe('Galhos'))`, ou o identificador `print(recipe('branch'))`. |
-| `craft(produto)` | Fabrica na base com o armazém ou sobre uma estação com a carga. Use `craft('axe')` e `craft('pickaxe')` para as ferramentas iniciais. |
-| `buildWorkbench()` | Com uma estação na mão, instala-a na casa livre à frente. A estação é fabricada na base com `craft('workbench')`. |
-| `hold(itemOuAtalho)` | Põe na mão um item disponível ou seleciona um dos cinco atalhos, numerados de 1 a 5. |
-| `heldItem()` | Informa o item na mão ou retorna `null`. |
-| `research(material)` | Analisa uma unidade do armazém na base. `wheat` libera bomba e tubo. |
-| `captureWater()` | Adiciona água à carga se o robô estiver na margem. |
-| `oxygenate()` ou `buildOxygen()` | Com um cilindro na mão, gasta uma unidade para criar uma parede na casa limpa sob o robô. O contorno precisa fechar inclusive nos cantos. |
-| `till()` | Usa a enxada (`hoe`) para arar uma casa livre dentro do contorno de oxigênio. |
-| `plant(semente)` | Planta `wheatSeed` ou `beanSeed` na casa arada sob o robô. |
-| `water()` | Rega o canteiro sob o robô com água da carga. A planta leva seis ticks úmidos para amadurecer. |
-| `harvest()` | Colhe alimento e uma semente do canteiro maduro sob o robô. |
-| `buildBridge()` | Constrói uma ponte na casa de rio à frente usando 8 madeiras (`log`) e 8 pedras (`stone`) da carga. |
-| `breakBridge()` | Remove a ponte à frente quando ela está sem robôs e sem itens. O rio continua sob a estrutura durante todo o tempo e volta a impedir a passagem após a remoção. |
-| `buildPump()` | Instala uma `pump` na casa livre à frente, junto ao rio. |
-| `layPipe()` | Instala um `pipe` em casa livre ou através de um segmento de parede sem abrir o contorno. Um canteiro recebe água ao lado da bomba ou de um tubo conectado. |
+| Função                           | O que faz                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipe(material)`               | Lista receitas descobertas, com `product`, `quantity`, `station` e `ingredients`. Use o nome do inventário entre aspas, como `print(recipe('Galhos'))`, ou o identificador `print(recipe('branch'))`. |
+| `craft(produto)`                 | Fabrica na base com o armazém ou sobre uma estação com a carga. Use `craft('axe')` e `craft('pickaxe')` para as ferramentas iniciais.                                                                 |
+| `buildWorkbench()`               | Com uma estação na mão, instala-a na casa livre à frente. A estação é fabricada na base com `craft('workbench')`.                                                                                     |
+| `hold(itemOuAtalho)`             | Põe na mão um item disponível ou seleciona um dos cinco atalhos, numerados de 1 a 5.                                                                                                                  |
+| `heldItem()`                     | Informa o item na mão ou retorna `null`.                                                                                                                                                              |
+| `research(material)`             | Analisa uma unidade do armazém na base. `wheat` libera bomba e tubo.                                                                                                                                  |
+| `captureWater()`                 | Adiciona água à carga se o robô estiver na margem.                                                                                                                                                    |
+| `oxygenate()` ou `buildOxygen()` | Com um cilindro na mão, gasta uma unidade para criar uma parede na casa limpa sob o robô. O contorno precisa fechar inclusive nos cantos.                                                             |
+| `till()`                         | Usa a enxada (`hoe`) para arar uma casa livre dentro do contorno de oxigênio.                                                                                                                         |
+| `plant(semente)`                 | Planta `wheatSeed` ou `beanSeed` na casa arada sob o robô.                                                                                                                                            |
+| `water()`                        | Rega o canteiro sob o robô com água da carga. A planta leva seis ticks úmidos para amadurecer.                                                                                                        |
+| `harvest()`                      | Colhe alimento e uma semente do canteiro maduro sob o robô.                                                                                                                                           |
+| `buildBridge()`                  | Constrói uma ponte na casa de rio à frente usando 8 madeiras (`log`) e 8 pedras (`stone`) da carga.                                                                                                   |
+| `breakBridge()`                  | Remove a ponte à frente quando ela está sem robôs e sem itens. O rio continua sob a estrutura durante todo o tempo e volta a impedir a passagem após a remoção.                                       |
+| `buildPump()`                    | Instala uma `pump` na casa livre à frente, junto ao rio.                                                                                                                                              |
+| `layPipe()`                      | Instala um `pipe` em casa livre ou através de um segmento de parede sem abrir o contorno. Um canteiro recebe água ao lado da bomba ou de um tubo conectado.                                           |
 
 Os cilindros `oxygenCylinder`, `largeOxygenCylinder` e `extraLargeOxygenCylinder` guardam
 15, 30 e 60 unidades. A carga de um cilindro aberto continua no robô ao trocar de item na mão.

@@ -70,13 +70,22 @@ export class LoadGame {
     if (raw === null) {
       return { ok: false, error: 'NOT_FOUND', name };
     }
-    return { ...await this.importSnapshot(raw), name };
+    return { ...(await this.importSnapshot(raw)), name };
   }
 
-  async importSnapshot(raw: unknown): Promise<{ ok: true; tick: number } | { ok: false; error: 'INVALID_SAVE' }> {
+  async importSnapshot(
+    raw: unknown,
+  ): Promise<
+    { ok: true; tick: number } | { ok: false; error: 'INVALID_SAVE' }
+  > {
     let simulation: Simulation;
     try {
-      if (typeof raw !== 'object' || raw === null || !('version' in raw) || raw.version !== 1) {
+      if (
+        typeof raw !== 'object' ||
+        raw === null ||
+        !('version' in raw) ||
+        raw.version !== 1
+      ) {
         return { ok: false, error: 'INVALID_SAVE' };
       }
       const snapshot = raw as SimulationSnapshot;

@@ -23,9 +23,18 @@ export const ITEM_NAMES: Record<ItemDTO, { one: string; many: string }> = {
   bean: { one: 'feijão', many: 'feijões' },
   water: { one: 'água', many: 'águas' },
   hoe: { one: 'enxada', many: 'enxadas' },
-  oxygenCylinder: { one: 'cilindro de oxigênio', many: 'cilindros de oxigênio' },
-  largeOxygenCylinder: { one: 'cilindro grande de oxigênio', many: 'cilindros grandes de oxigênio' },
-  extraLargeOxygenCylinder: { one: 'cilindro extragrande de oxigênio', many: 'cilindros extragrandes de oxigênio' },
+  oxygenCylinder: {
+    one: 'cilindro de oxigênio',
+    many: 'cilindros de oxigênio',
+  },
+  largeOxygenCylinder: {
+    one: 'cilindro grande de oxigênio',
+    many: 'cilindros grandes de oxigênio',
+  },
+  extraLargeOxygenCylinder: {
+    one: 'cilindro extragrande de oxigênio',
+    many: 'cilindros extragrandes de oxigênio',
+  },
   pump: { one: 'bomba', many: 'bombas' },
   pipe: { one: 'tubo', many: 'tubos' },
   workbench: { one: 'estação de trabalho', many: 'estações de trabalho' },
@@ -107,12 +116,20 @@ export function failText(action: ActionDTO, reason: FailReasonDTO): string {
       return 'precisa estar na base';
     case 'nothing':
       if (action === 'mine') return 'nao ha jazida na frente';
-      if (action === 'withdraw' || action === 'discardWarehouse') return 'item indisponivel no armazem';
+      if (action === 'withdraw' || action === 'discardWarehouse')
+        return 'item indisponivel no armazem';
       return 'nao ha item aqui';
     case 'full':
-      if (action === 'discard' || action === 'discardAll' || action === 'discardWarehouse') return 'nao ha espaco livre no mapa';
+      if (
+        action === 'discard' ||
+        action === 'discardAll' ||
+        action === 'discardWarehouse'
+      )
+        return 'nao ha espaco livre no mapa';
       if (action === 'withdraw') return 'nao cabe na mochila';
-      return action === 'unload' ? 'o armazém está cheio' : 'não cabe no compartimento';
+      return action === 'unload'
+        ? 'o armazém está cheio'
+        : 'não cabe no compartimento';
     case 'empty':
       return 'o compartimento está vazio';
     case 'noTool':

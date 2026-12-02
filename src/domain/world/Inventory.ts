@@ -61,14 +61,24 @@ export class Inventory {
   }
 
   fitsCount(kind: ItemKind, count: number): boolean {
-    return Number.isInteger(count) && count >= 0 &&
-      this.used - this.#slots(kind, this.#counts[kind]) +
-        this.#slots(kind, this.#counts[kind] + count) <= this.#capacity;
+    return (
+      Number.isInteger(count) &&
+      count >= 0 &&
+      this.used -
+        this.#slots(kind, this.#counts[kind]) +
+        this.#slots(kind, this.#counts[kind] + count) <=
+        this.#capacity
+    );
   }
 
   fitsItems(items: Partial<ItemCounts>): boolean {
-    return ITEM_KINDS.reduce((total, kind) =>
-      total + this.#slots(kind, this.#counts[kind] + (items[kind] ?? 0)), 0) <= this.#capacity;
+    return (
+      ITEM_KINDS.reduce(
+        (total, kind) =>
+          total + this.#slots(kind, this.#counts[kind] + (items[kind] ?? 0)),
+        0,
+      ) <= this.#capacity
+    );
   }
 
   #slots(kind: ItemKind, count: number): number {

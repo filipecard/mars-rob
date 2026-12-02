@@ -243,7 +243,15 @@ describe('Colônia — contorno, irrigação e salvamento', () => {
     const world = World.of(Grid.square(5));
     world.startColony();
     const plot = at(-2, 0);
-    for (const [x, y] of [[-3, -1], [-3, 0], [-3, 1], [-2, -1], [-2, 1], [-1, -1], [-1, 0]] as const) {
+    for (const [x, y] of [
+      [-3, -1],
+      [-3, 0],
+      [-3, 1],
+      [-2, -1],
+      [-2, 1],
+      [-1, -1],
+      [-1, 0],
+    ] as const) {
       expect(world.build(at(x, y), 'oxygen')).toBe(true);
     }
     expect(world.hasOxygen(plot)).toBe(false);
@@ -273,6 +281,10 @@ describe('Colônia — contorno, irrigação e salvamento', () => {
     expect(restored.build(at(1, 0), 'bridge')).toBe(true);
     for (let i = 0; i < 6; i++) restored.advance(() => false);
     expect(restored.harvest(plot)).toBe('wheatSeed');
-    expect(restored.colonyProgress).toMatchObject({ oxygen: 1, irrigation: true, bridge: true });
+    expect(restored.colonyProgress).toMatchObject({
+      oxygen: 1,
+      irrigation: true,
+      bridge: true,
+    });
   });
 });

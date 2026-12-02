@@ -30,7 +30,9 @@ export const UPGRADES: Readonly<Record<UpgradeKind, UpgradeSpec>> = {
   warehouse: { maxLevel: 3, cost: { log: 6, stone: 4 } },
 };
 
-const UPGRADE_TIER_COSTS: Partial<Record<UpgradeKind, readonly Partial<ItemCounts>[]>> = {
+const UPGRADE_TIER_COSTS: Partial<
+  Record<UpgradeKind, readonly Partial<ItemCounts>[]>
+> = {
   pickaxe: [
     { copper: 4, stone: 3 },
     { iron: 3, hardwood: 2 },
@@ -40,10 +42,22 @@ const UPGRADE_TIER_COSTS: Partial<Record<UpgradeKind, readonly Partial<ItemCount
     { log: 4, copper: 2 },
     { hardwood: 4, gold: 2 },
   ],
-  battery: [{ copper: 3, hardwood: 2 }, { gold: 2, diamond: 1 }],
-  cargo: [{ hardwood: 3, copper: 2 }, { ancientWood: 2, gold: 2 }],
-  vision: [{ copper: 4, gold: 2 }, { diamond: 2, ancientWood: 2 }],
-  warehouse: [{ hardwood: 4, copper: 2 }, { ancientWood: 3, gold: 2 }],
+  battery: [
+    { copper: 3, hardwood: 2 },
+    { gold: 2, diamond: 1 },
+  ],
+  cargo: [
+    { hardwood: 3, copper: 2 },
+    { ancientWood: 2, gold: 2 },
+  ],
+  vision: [
+    { copper: 4, gold: 2 },
+    { diamond: 2, ancientWood: 2 },
+  ],
+  warehouse: [
+    { hardwood: 4, copper: 2 },
+    { ancientWood: 3, gold: 2 },
+  ],
 };
 
 // Quanto cada nível acrescenta
@@ -61,9 +75,10 @@ export function upgradeCost(kind: UpgradeKind, level: number): ItemCounts {
   const cost = noItems();
   const tierCost = UPGRADE_TIER_COSTS[kind]?.[level - 2];
   for (const item of ITEM_KINDS) {
-    cost[item] = tierCost === undefined
-      ? (UPGRADES[kind].cost[item] ?? 0) * level
-      : tierCost[item] ?? 0;
+    cost[item] =
+      tierCost === undefined
+        ? (UPGRADES[kind].cost[item] ?? 0) * level
+        : (tierCost[item] ?? 0);
   }
   return cost;
 }

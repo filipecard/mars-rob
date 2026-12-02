@@ -98,7 +98,9 @@ export function formatEvent(event: EventDTO): string | null {
       const result = [
         stored > 0 && `guardou ${itemList({ [wood]: stored })} na carga`,
         dropped > 0 && `deixou ${itemList({ [wood]: dropped })} no chão`,
-      ].filter(Boolean).join(' e ');
+      ]
+        .filter(Boolean)
+        .join(' e ');
       return `${name} cortou a árvore em ${formatPosition(event.at)} e ${result}`;
     }
     case 'upgraded':

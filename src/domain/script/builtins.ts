@@ -165,15 +165,31 @@ export function builtinScope(host: RobotHost): Scope {
   for (const kind of COLONY_ACTIONS) action(kind, { kind });
   action('oxygenate', { kind: 'buildOxygen' });
   define('hold', 1, 1, function* ([value], location): Execution {
-    if (typeof value === 'number') return yield { kind: 'hold', item: integer(value, location) };
-    const item = value === 'axe' || value === 'pickaxe' ? value : itemKind(value ?? null, location);
+    if (typeof value === 'number')
+      return yield { kind: 'hold', item: integer(value, location) };
+    const item =
+      value === 'axe' || value === 'pickaxe'
+        ? value
+        : itemKind(value ?? null, location);
     return yield { kind: 'hold', item };
   });
-  define('heldItem', 0, 0, pure(() => host.heldItem?.() ?? null));
+  define(
+    'heldItem',
+    0,
+    0,
+    pure(() => host.heldItem?.() ?? null),
+  );
   define('craft', 1, 1, function* ([product], location): Execution {
     const requested = product === 'oxygenKit' ? 'oxygenCylinder' : product;
-    const found = RECIPES.find((recipe) => recipe.product === requested && recipe.station !== 'riverbank');
-    if (!found) throw new ScriptRuntimeError(`receita desconhecida ${toText(product ?? null)}`, location);
+    const found = RECIPES.find(
+      (recipe) =>
+        recipe.product === requested && recipe.station !== 'riverbank',
+    );
+    if (!found)
+      throw new ScriptRuntimeError(
+        `receita desconhecida ${toText(product ?? null)}`,
+        location,
+      );
     return yield { kind: 'craft', product: found.product };
   });
   define('research', 1, 1, function* ([item], location): Execution {
@@ -182,19 +198,38 @@ export function builtinScope(host: RobotHost): Scope {
   define('plant', 1, 1, function* ([item], location): Execution {
     const seed = itemKind(item ?? null, location);
     if (seed !== 'wheatSeed' && seed !== 'beanSeed') {
-      throw new ScriptRuntimeError('use wheatSeed ou beanSeed para plantar', location);
+      throw new ScriptRuntimeError(
+        'use wheatSeed ou beanSeed para plantar',
+        location,
+      );
     }
     return yield { kind: 'plant', seed };
   });
-  define('recipe', 1, 1, pure(([item], location) => {
-    const material = itemKind(item ?? null, location);
-    return {
-      kind: 'list',
-      items: (host.recipes?.(material) ?? []).map(({ product, ingredients, quantity = 1, station = 'baseOrWorkbench' }) =>
-        record('recipe', { product, quantity, station, ingredients: record('ingredients', ingredients) }),
-      ),
-    };
-  }));
+  define(
+    'recipe',
+    1,
+    1,
+    pure(([item], location) => {
+      const material = itemKind(item ?? null, location);
+      return {
+        kind: 'list',
+        items: (host.recipes?.(material) ?? []).map(
+          ({
+            product,
+            ingredients,
+            quantity = 1,
+            station = 'baseOrWorkbench',
+          }) =>
+            record('recipe', {
+              product,
+              quantity,
+              station,
+              ingredients: record('ingredients', ingredients),
+            }),
+        ),
+      };
+    }),
+  );
   define('shareMap', 1, 1, function* ([to], location): Execution {
     return yield { kind: 'shareMap', to: integer(to ?? null, location) };
   });
@@ -260,10 +295,18 @@ export function builtinScope(host: RobotHost): Scope {
     define(kind, 1, 2, function* ([value, countValue], location): Execution {
       const item = itemSelection(value ?? null, location);
       if (typeof item === 'number' && countValue !== undefined) {
-        throw new ScriptRuntimeError('um índice seleciona uma unidade; omita a quantidade', location);
+        throw new ScriptRuntimeError(
+          'um índice seleciona uma unidade; omita a quantidade',
+          location,
+        );
       }
-      const count = countValue === undefined ? 1 : integer(countValue, location);
-      if (count < 1) throw new ScriptRuntimeError('a quantidade deve ser maior que zero', location);
+      const count =
+        countValue === undefined ? 1 : integer(countValue, location);
+      if (count < 1)
+        throw new ScriptRuntimeError(
+          'a quantidade deve ser maior que zero',
+          location,
+        );
       return yield { kind, item, count };
     });
   }
@@ -317,15 +360,27 @@ export function builtinScope(host: RobotHost): Scope {
     0,
     pure(() => host.explored()),
   );
-  define('analyze', 0, 2, pure(([x, y], location) => {
-    if (x !== undefined && y === undefined) {
-      throw new ScriptRuntimeError('use analyze() ou analyze(x, y)', location);
-    }
-    const position = x === undefined
-      ? host.self()
-      : { x: integer(x, location), y: integer(y ?? null, location) };
-    return { kind: 'list', items: itemsIn(host.cellAt(position.x, position.y)) };
-  }));
+  define(
+    'analyze',
+    0,
+    2,
+    pure(([x, y], location) => {
+      if (x !== undefined && y === undefined) {
+        throw new ScriptRuntimeError(
+          'use analyze() ou analyze(x, y)',
+          location,
+        );
+      }
+      const position =
+        x === undefined
+          ? host.self()
+          : { x: integer(x, location), y: integer(y ?? null, location) };
+      return {
+        kind: 'list',
+        items: itemsIn(host.cellAt(position.x, position.y)),
+      };
+    }),
+  );
 
   define(
     'nearestUnknown',
@@ -391,10 +446,15 @@ export function builtinScope(host: RobotHost): Scope {
       return value;
     }),
   );
-  define('warehouseItems', 0, 0, pure(() => ({
-    kind: 'list',
-    items: listItems(host.warehouse().items),
-  })));
+  define(
+    'warehouseItems',
+    0,
+    0,
+    pure(() => ({
+      kind: 'list',
+      items: listItems(host.warehouse().items),
+    })),
+  );
   define(
     'canUpgrade',
     1,
@@ -497,8 +557,13 @@ function upgradeKind(value: Value, location: SourceLocation): UpgradeKind {
   );
 }
 
-function itemSelection(value: Value, location: SourceLocation): ItemKind | number {
-  return typeof value === 'number' ? integer(value, location) : itemKind(value, location);
+function itemSelection(
+  value: Value,
+  location: SourceLocation,
+): ItemKind | number {
+  return typeof value === 'number'
+    ? integer(value, location)
+    : itemKind(value, location);
 }
 
 function itemKind(value: Value, location: SourceLocation): ItemKind {

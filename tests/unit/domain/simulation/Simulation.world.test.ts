@@ -60,21 +60,35 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     world.warehouse.add('log');
     world.warehouse.add('stone');
     world.warehouse.add('stone');
-    const events = run(simulation, `print(recipe('madeira')); craft('oxygenCylinder'); hold('oxygenCylinder'); forward(); oxygenate()`);
-    expect(events.some((event) => event.kind === 'printed' && event.text.includes('oxygenCylinder'))).toBe(true);
+    const events = run(
+      simulation,
+      `print(recipe('madeira')); craft('oxygenCylinder'); hold('oxygenCylinder'); forward(); oxygenate()`,
+    );
+    expect(
+      events.some(
+        (event) =>
+          event.kind === 'printed' && event.text.includes('oxygenCylinder'),
+      ),
+    ).toBe(true);
     expect(events.some((event) => event.kind === 'failed')).toBe(false);
     expect(world.describe(at(0, 1)).ground).toBe('oxygen');
     expect(world.hasOxygen(at(0, 2))).toBe(false);
     expect(simulation.fleet.robot(1).cargo.count('oxygenCylinder')).toBe(0);
     expect(simulation.fleet.robot(1).oxygen).toBe(14);
-    const restored = Simulation.restore(simulation.snapshot(), () => 0.5).fleet.robot(1);
+    const restored = Simulation.restore(
+      simulation.snapshot(),
+      () => 0.5,
+    ).fleet.robot(1);
     expect(restored.oxygen).toBe(14);
     expect(restored.heldItem).toBe('oxygenCylinder');
   });
 
   it('consulta receitas pelo nome exibido no inventário', () => {
     const { simulation } = setup();
-    const printed = run(simulation, `print(recipe('Galhos')); print(recipe('Pedras'))`)
+    const printed = run(
+      simulation,
+      `print(recipe('Galhos')); print(recipe('Pedras'))`,
+    )
       .filter((event) => event.kind === 'printed')
       .map((event) => event.text);
     expect(printed.some((line) => line.includes('product: axe'))).toBe(true);
@@ -87,13 +101,19 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     robot.applyUpgrade('axe');
     robot.cargo.add('largeOxygenCylinder');
     world.placeItem(at(0, 1), 'stone');
-    const events = run(simulation, `
+    const events = run(
+      simulation,
+      `
       hold('axe'); forward(); print(oxygenate());
       hold('largeOxygenCylinder'); print(oxygenate());
       collect(); print(oxygenate()); print(heldItem());
-    `);
-    expect(events.filter((event) => event.kind === 'printed').map((event) => event.text))
-      .toEqual(['false', 'false', 'true', 'largeOxygenCylinder']);
+    `,
+    );
+    expect(
+      events
+        .filter((event) => event.kind === 'printed')
+        .map((event) => event.text),
+    ).toEqual(['false', 'false', 'true', 'largeOxygenCylinder']);
     expect(world.describe(at(0, 1)).ground).toBe('oxygen');
     expect(world.describe(at(0, 2)).ground).toBe('free');
     expect(robot.oxygen).toBe(29);
@@ -107,9 +127,13 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     const robot = simulation.fleet.robot(1);
     world.plantTree([at(2, 2), at(2, 3)], 0, 'hardwood');
     robot.applyUpgrade('axe');
-    expect(run(simulation, `hold('axe'); chop()`)).toContainEqual(expect.objectContaining({ reason: 'noTool' }));
+    expect(run(simulation, `hold('axe'); chop()`)).toContainEqual(
+      expect.objectContaining({ reason: 'noTool' }),
+    );
     robot.applyUpgrade('axe');
-    expect(run(simulation, `turnRight(); chop()`)).toContainEqual(expect.objectContaining({ reason: 'nothing' }));
+    expect(run(simulation, `turnRight(); chop()`)).toContainEqual(
+      expect.objectContaining({ reason: 'nothing' }),
+    );
     run(simulation, `turnLeft(); chop()`);
     expect(robot.cargo.count('hardwood')).toBe(2);
     expect(world.itemAt(at(2, 2))).toBeNull();
@@ -120,29 +144,32 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
   it.each([
     { initialLogs: 3, dropped: 1 },
     { initialLogs: 4, dropped: 2 },
-  ])('deixa $dropped tronco(s) no chão quando a carga não comporta toda a madeira', ({ initialLogs, dropped }) => {
-    const position = at(2, 1);
-    const tree = at(2, 2);
-    const { world, simulation } = setup({ cargo: 1, position });
-    const robot = simulation.fleet.robot(1);
-    world.plantTree([tree, at(2, 3)], 0, 'log');
-    robot.applyUpgrade('axe');
-    for (let index = 0; index < initialLogs; index++) robot.cargo.add('log');
+  ])(
+    'deixa $dropped tronco(s) no chão quando a carga não comporta toda a madeira',
+    ({ initialLogs, dropped }) => {
+      const position = at(2, 1);
+      const tree = at(2, 2);
+      const { world, simulation } = setup({ cargo: 1, position });
+      const robot = simulation.fleet.robot(1);
+      world.plantTree([tree, at(2, 3)], 0, 'log');
+      robot.applyUpgrade('axe');
+      for (let index = 0; index < initialLogs; index++) robot.cargo.add('log');
 
-    expect(run(simulation, "hold('axe'); chop()")).toContainEqual(
-      expect.objectContaining({ kind: 'chopped', logs: 2, dropped }),
-    );
-    expect(world.isBlocked(tree)).toBe(false);
-    expect(robot.cargo.count('log')).toBe(4);
-    expect(world.itemAt(position)).toBe('log');
+      expect(run(simulation, "hold('axe'); chop()")).toContainEqual(
+        expect.objectContaining({ kind: 'chopped', logs: 2, dropped }),
+      );
+      expect(world.isBlocked(tree)).toBe(false);
+      expect(robot.cargo.count('log')).toBe(4);
+      expect(world.itemAt(position)).toBe('log');
 
-    const restored = Simulation.restore(simulation.snapshot(), () => 0.5);
-    const restoredRobot = restored.fleet.robot(1);
-    expect(restoredRobot.cargo.take({ log: dropped })).toBe(true);
-    run(restored, 'collect();'.repeat(dropped));
-    expect(restoredRobot.cargo.count('log')).toBe(4);
-    expect(restored.world.itemAt(position)).toBeNull();
-  });
+      const restored = Simulation.restore(simulation.snapshot(), () => 0.5);
+      const restoredRobot = restored.fleet.robot(1);
+      expect(restoredRobot.cargo.take({ log: dropped })).toBe(true);
+      run(restored, 'collect();'.repeat(dropped));
+      expect(restoredRobot.cargo.count('log')).toBe(4);
+      expect(restored.world.itemAt(position)).toBeNull();
+    },
+  );
 
   it('analisa uma pilha e coleta o tipo escolhido sem remover os demais itens', () => {
     const position = at(2, 1);
@@ -151,19 +178,34 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     world.dropItem(position, 'log');
     world.dropItem(position, 'stone');
 
-    const events = run(simulation, `
+    const events = run(
+      simulation,
+      `
       print(analyze());
       print(analyze(2, 1));
       print(nearestItem('stone').position);
       collect('log');
       collect('log');
       collect();
-    `);
-    expect(events.filter((event) => event.kind === 'printed').map((event) => event.text))
-      .toEqual(['[branch, log, stone]', '[branch, log, stone]', '(2, 1)']);
-    expect(events.filter((event) => event.kind === 'collected').map((event) => event.item))
-      .toEqual(['log', 'branch']);
-    expect(events).toContainEqual(expect.objectContaining({ kind: 'failed', action: 'collect', reason: 'nothing' }));
+    `,
+    );
+    expect(
+      events
+        .filter((event) => event.kind === 'printed')
+        .map((event) => event.text),
+    ).toEqual(['[branch, log, stone]', '[branch, log, stone]', '(2, 1)']);
+    expect(
+      events
+        .filter((event) => event.kind === 'collected')
+        .map((event) => event.item),
+    ).toEqual(['log', 'branch']);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        kind: 'failed',
+        action: 'collect',
+        reason: 'nothing',
+      }),
+    );
     expect(world.itemsAt(position)).toEqual(['stone']);
   });
 
@@ -177,7 +219,9 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     world.dropItem(world.base, 'stone');
     world.dropItem(world.base, 'branch');
 
-    const events = run(simulation, `
+    const events = run(
+      simulation,
+      `
       for (let item of warehouseItems()) print(item);
       collect(2);
       print(analyze());
@@ -186,10 +230,20 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
       discardWarehouse(1);
       collect(3);
       discard(9);
-    `);
-    expect(events.filter((event) => event.kind === 'printed').map((event) => event.text))
-      .toEqual(['branch', 'stone', 'log', '[branch, stone]']);
-    expect(events).toContainEqual(expect.objectContaining({ kind: 'failed', action: 'discard', reason: 'nothing' }));
+    `,
+    );
+    expect(
+      events
+        .filter((event) => event.kind === 'printed')
+        .map((event) => event.text),
+    ).toEqual(['branch', 'stone', 'log', '[branch, stone]']);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        kind: 'failed',
+        action: 'discard',
+        reason: 'nothing',
+      }),
+    );
     expect(world.warehouse.list()).toEqual(['branch']);
     expect(robot.cargo.list()).toEqual(['branch', 'stone']);
     expect(world.itemsAt(world.base)).toEqual(['branch', 'stone', 'log']);
@@ -234,16 +288,24 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     const crossing = at(1, 0);
     expect(world.build(crossing, 'bridge')).toBe(true);
     expect(world.nearRiver(at(0, 0))).toBe(true);
-    const simulation = new Simulation(Fleet.place(world, [{ position: at(0, 0) }, { position: crossing }]));
+    const simulation = new Simulation(
+      Fleet.place(world, [{ position: at(0, 0) }, { position: crossing }]),
+    );
     const occupied = run(simulation, 'turnRight(); print(breakBridge())');
-    expect(occupied).toContainEqual(expect.objectContaining({ kind: 'printed', text: 'false' }));
+    expect(occupied).toContainEqual(
+      expect.objectContaining({ kind: 'printed', text: 'false' }),
+    );
     expect(world.describe(crossing).ground).toBe('bridge');
     simulation.loadScript(2, 'stepRight()');
     simulation.advance();
     expect(simulation.fleet.robot(2).position).toEqual(at(2, 0));
     const removed = run(simulation, 'print(breakBridge()); forward()');
-    expect(removed).toContainEqual(expect.objectContaining({ kind: 'printed', text: 'true' }));
-    expect(removed).toContainEqual(expect.objectContaining({ kind: 'blocked', reason: 'obstacle' }));
+    expect(removed).toContainEqual(
+      expect.objectContaining({ kind: 'printed', text: 'true' }),
+    );
+    expect(removed).toContainEqual(
+      expect.objectContaining({ kind: 'blocked', reason: 'obstacle' }),
+    );
     expect(world.describe(crossing).ground).toBe('river');
     expect(simulation.fleet.robot(1).position).toEqual(at(0, 0));
   });
@@ -348,7 +410,9 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     full.simulation.fleet.robot(1).applyUpgrade('pickaxe');
     expect(
       run(full.simulation, `hold('pickaxe'); mine(); mine()`),
-    ).toContainEqual(expect.objectContaining({ kind: 'mined', dropped: true, depleted: true }));
+    ).toContainEqual(
+      expect.objectContaining({ kind: 'mined', dropped: true, depleted: true }),
+    );
     const restored = Simulation.restore(full.simulation.snapshot(), () => 0.5);
     expect(restored.world.takeItem(floor)).toBe('branch');
     run(restored, `discard('log'); collect(); collect()`);

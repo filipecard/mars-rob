@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { describeEvent, lastErrors, type ScriptErrorInfo } from '../logic/events.js';
+import {
+  describeEvent,
+  lastErrors,
+  type ScriptErrorInfo,
+} from '../logic/events.js';
 import type { UpdateMessage } from './types.js';
 
 export type Connection = 'connecting' | 'open' | 'closed';
@@ -23,7 +27,9 @@ export function useSimulation(): SimulationView {
     () => new Map(),
   );
   const [connection, setConnection] = useState<Connection>('connecting');
-  const [outputs, setOutputs] = useState<{ tick: number; robot: number; text: string }[]>([]);
+  const [outputs, setOutputs] = useState<
+    { tick: number; robot: number; text: string }[]
+  >([]);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -46,7 +52,8 @@ export function useSimulation(): SimulationView {
             ? []
             : [{ tick: event.tick, robot: event.robot, text: described.text }];
         });
-        if (lines.length > 0) setOutputs((current) => [...current, ...lines].slice(-300));
+        if (lines.length > 0)
+          setOutputs((current) => [...current, ...lines].slice(-300));
         if (data.events.length === 0) {
           return;
         }

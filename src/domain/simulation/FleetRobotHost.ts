@@ -195,7 +195,9 @@ export class FleetRobotHost implements RobotHost {
     const robot = this.#robot;
     const found = this.#search(
       (cell) => {
-        const seen = robot.canSee(cell) ? this.#world.describe(cell) : robot.memoryOf(cell);
+        const seen = robot.canSee(cell)
+          ? this.#world.describe(cell)
+          : robot.memoryOf(cell);
         return kind === null
           ? seen?.item != null
           : seen?.item === kind || (seen?.items?.includes(kind) ?? false);
@@ -315,7 +317,11 @@ export class FleetRobotHost implements RobotHost {
   }
 
   recipes(material: ItemKind) {
-    return RECIPES.filter((recipe) => this.#world.knowsRecipe(recipe) && recipe.ingredients[material] !== undefined);
+    return RECIPES.filter(
+      (recipe) =>
+        this.#world.knowsRecipe(recipe) &&
+        recipe.ingredients[material] !== undefined,
+    );
   }
 
   heldItem() {

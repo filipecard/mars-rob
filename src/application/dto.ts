@@ -8,8 +8,16 @@ import type {
 import type { Position } from '../domain/value-objects/Position.js';
 import type { Inventory } from '../domain/world/Inventory.js';
 import { isBlockingGround, type Ground } from '../domain/world/Terrain.js';
-import { RECIPES, type ColonyAction, type Recipe } from '../domain/world/Colony.js';
-import { ITEM_KINDS, ITEM_LABELS, ITEM_STACK_LIMITS } from '../domain/world/Item.js';
+import {
+  RECIPES,
+  type ColonyAction,
+  type Recipe,
+} from '../domain/world/Colony.js';
+import {
+  ITEM_KINDS,
+  ITEM_LABELS,
+  ITEM_STACK_LIMITS,
+} from '../domain/world/Item.js';
 import {
   checkUpgrade,
   upgradeLevels,
@@ -92,7 +100,8 @@ export interface StorageDTO {
   capacity: number;
 }
 
-export type UpgradeFailureDTO = 'notAtBase' | 'maxLevel' | 'missing' | 'craftRequired';
+export type UpgradeFailureDTO =
+  'notAtBase' | 'maxLevel' | 'missing' | 'craftRequired';
 
 // RN28: uma melhoria vista por um robô: nível atual, custo do próximo e se dá para fazer agora
 export interface UpgradeOfferDTO {
@@ -209,9 +218,21 @@ export type EventDTO = { tick: number; robot: number } & (
   | { kind: 'warehouseDiscarded'; item: ItemDTO; count: number }
   | { kind: 'withdrawn'; item: ItemDTO; count: number }
   | { kind: 'unloaded'; count: number }
-  | { kind: 'mined'; item: ItemDTO; at: PositionDTO; depleted: boolean; dropped?: true }
+  | {
+      kind: 'mined';
+      item: ItemDTO;
+      at: PositionDTO;
+      depleted: boolean;
+      dropped?: true;
+    }
   | { kind: 'rockMined'; at: PositionDTO; dropped?: true }
-  | { kind: 'chopped'; logs: number; wood?: ItemDTO; at: PositionDTO; dropped?: number }
+  | {
+      kind: 'chopped';
+      logs: number;
+      wood?: ItemDTO;
+      at: PositionDTO;
+      dropped?: number;
+    }
   | { kind: 'upgraded'; upgrade: UpgradeDTO; level: number }
   | { kind: 'failed'; action: ActionDTO; reason: FailReasonDTO }
   | { kind: 'printed'; text: string }
@@ -222,7 +243,9 @@ export type EventDTO = { tick: number; robot: number } & (
 export type ActionDTO =
   | 'hold'
   | ColonyAction
-  | 'craft' | 'plant' | 'research'
+  | 'craft'
+  | 'plant'
+  | 'research'
   | 'forward'
   | 'backward'
   | 'stepRight'
@@ -268,7 +291,10 @@ export interface RobotStatusDTO {
   // RN25
   cargo: StorageDTO;
   oxygen?: number;
-  quick?: Robot['quickInventory'] & { available: HeldItem[]; held: HeldItem | null };
+  quick?: Robot['quickInventory'] & {
+    available: HeldItem[];
+    held: HeldItem | null;
+  };
   // RN23
   atBase: boolean;
   // RN28
@@ -277,7 +303,10 @@ export interface RobotStatusDTO {
 
 // Tudo o que o frontend desenha: o relógio, a malha, o armazém e cada robô
 export interface SimulationDTO {
-  recipeBook?: { materials: Readonly<Record<ItemDTO, string>>; recipes: readonly Recipe[] };
+  recipeBook?: {
+    materials: Readonly<Record<ItemDTO, string>>;
+    recipes: readonly Recipe[];
+  };
   colony?: NonNullable<World['colonyProgress']>;
   tick: number;
   fleet: FleetDTO;
@@ -315,7 +344,11 @@ export function toRobotStatusDTO(
     maxBattery: robot.maxBattery,
     cargo: toStorageDTO(robot.cargo),
     ...(robot.oxygen > 0 ? { oxygen: robot.oxygen } : {}),
-    quick: { ...robot.quickInventory, available: robot.quickItems, held: robot.heldItem },
+    quick: {
+      ...robot.quickInventory,
+      available: robot.quickItems,
+      held: robot.heldItem,
+    },
     atBase: world.isBase(robot.position),
     upgrades: toUpgradeOffers(world, robot),
   };
@@ -325,7 +358,10 @@ export function toSimulationDTO(simulation: Simulation): SimulationDTO {
   const { fleet, world } = simulation;
   const colony = world.colonyProgress;
   return {
-    recipeBook: { materials: ITEM_LABELS, recipes: RECIPES.filter((recipe) => world.knowsRecipe(recipe)) },
+    recipeBook: {
+      materials: ITEM_LABELS,
+      recipes: RECIPES.filter((recipe) => world.knowsRecipe(recipe)),
+    },
     ...(colony === null ? {} : { colony }),
     tick: simulation.tick,
     fleet: toFleetDTO(fleet),

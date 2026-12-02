@@ -73,7 +73,9 @@ describe('mapRows — RN12', () => {
     const rows = mapRows({
       ...map,
       explored: map.explored.map((cell) =>
-        cell.x === 0 && cell.y === 0 ? { ...cell, item: 'branch', items } : cell,
+        cell.x === 0 && cell.y === 0
+          ? { ...cell, item: 'branch', items }
+          : cell,
       ),
     });
 

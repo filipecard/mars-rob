@@ -35,7 +35,14 @@ export class FakeHost implements RobotHost {
     cargo: 3,
     maxCargo: 10,
     inventory: ['branch', 'stone'],
-    levels: { pickaxe: 1, axe: 0, battery: 0, cargo: 0, vision: 0, warehouse: 2 },
+    levels: {
+      pickaxe: 1,
+      axe: 0,
+      battery: 0,
+      cargo: 0,
+      vision: 0,
+      warehouse: 2,
+    },
   };
   storage: StorageInfo = {
     items: { ...noItems(), branch: 2, log: 1 },

@@ -25,7 +25,16 @@ export const RECIPES: readonly Recipe[] = [
 ];
 
 export const COLONY_ACTIONS = [
-  'captureWater', 'buildOxygen', 'till', 'water', 'harvest', 'buildBridge', 'breakBridge', 'buildPump', 'layPipe', 'buildWorkbench',
+  'captureWater',
+  'buildOxygen',
+  'till',
+  'water',
+  'harvest',
+  'buildBridge',
+  'breakBridge',
+  'buildPump',
+  'layPipe',
+  'buildWorkbench',
 ] as const;
 
 export type ColonyAction = (typeof COLONY_ACTIONS)[number];

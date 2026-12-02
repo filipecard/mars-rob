@@ -8,9 +8,25 @@ import {
 } from '../logic/mapCells.js';
 
 const ITEM_SYMBOLS: Readonly<Record<string, string>> = {
-  branch: ',', stone: 'o', log: '=', hardwood: 'H', ancientWood: 'A',
-  copper: 'c', iron: '%', gold: 'G', diamond: 'D', wheatSeed: 's', beanSeed: 'f',
-  wheat: 't', bean: 'F', water: 'a', hoe: 'h', oxygenCylinder: 'O', pump: 'P', pipe: '+', workbench: 'W',
+  branch: ',',
+  stone: 'o',
+  log: '=',
+  hardwood: 'H',
+  ancientWood: 'A',
+  copper: 'c',
+  iron: '%',
+  gold: 'G',
+  diamond: 'D',
+  wheatSeed: 's',
+  beanSeed: 'f',
+  wheat: 't',
+  bean: 'F',
+  water: 'a',
+  hoe: 'h',
+  oxygenCylinder: 'O',
+  pump: 'P',
+  pipe: '+',
+  workbench: 'W',
 };
 
 const PILE_SYMBOL = '▤';
@@ -42,34 +58,118 @@ const LEGEND = [
 ] as const;
 
 const MAP_DETAILS = [
-  { classes: 'cell-unknown', symbol: '?', text: 'Casa que este robô ainda não viu' },
-  { classes: 'cell-visited', symbol: '·', text: 'Casa onde este robô já pisou' },
-  { classes: 'cell-seen', symbol: '·', text: 'Casa vista, mas ainda não visitada' },
+  {
+    classes: 'cell-unknown',
+    symbol: '?',
+    text: 'Casa que este robô ainda não viu',
+  },
+  {
+    classes: 'cell-visited',
+    symbol: '·',
+    text: 'Casa onde este robô já pisou',
+  },
+  {
+    classes: 'cell-seen',
+    symbol: '·',
+    text: 'Casa vista, mas ainda não visitada',
+  },
   { classes: 'cell-obstacle', symbol: 'R', text: 'Rocha: bloqueia a passagem' },
-  { classes: 'cell-obstacle', symbol: 'T', text: 'Árvore: bloqueia a passagem' },
-  { classes: 'cell-obstacle', symbol: '$', text: 'Jazida: bloqueia a passagem' },
+  {
+    classes: 'cell-obstacle',
+    symbol: 'T',
+    text: 'Árvore: bloqueia a passagem',
+  },
+  {
+    classes: 'cell-obstacle',
+    symbol: '$',
+    text: 'Jazida: bloqueia a passagem',
+  },
   { classes: 'cell-base', symbol: 'B', text: 'Base' },
   { classes: 'cell-visited', symbol: '', text: 'Casa livre sem item' },
-  { classes: 'cell-self', symbol: '▲', text: 'Este robô; a seta indica para onde olha' },
+  {
+    classes: 'cell-self',
+    symbol: '▲',
+    text: 'Este robô; a seta indica para onde olha',
+  },
   { classes: 'cell-other', symbol: '2', text: 'Outro robô; o número é o ID' },
-  { classes: 'cell-seen ground-sand', symbol: '~', text: 'Areia: cada passo custa 2 de bateria' },
-  { classes: 'cell-seen ground-ice', symbol: '_', text: 'Gelo: passos não gastam bateria' },
-  { classes: 'cell-seen ground-river', symbol: '≈', text: 'Rio: requer uma ponte para atravessar' },
-  { classes: 'cell-seen ground-oxygen', symbol: 'O', text: 'Parede de oxigênio: fecha o contorno' },
-  { classes: 'cell-seen cell-oxygenated', symbol: '·', text: 'Interior com oxigênio' },
+  {
+    classes: 'cell-seen ground-sand',
+    symbol: '~',
+    text: 'Areia: cada passo custa 2 de bateria',
+  },
+  {
+    classes: 'cell-seen ground-ice',
+    symbol: '_',
+    text: 'Gelo: passos não gastam bateria',
+  },
+  {
+    classes: 'cell-seen ground-river',
+    symbol: '≈',
+    text: 'Rio: requer uma ponte para atravessar',
+  },
+  {
+    classes: 'cell-seen ground-oxygen',
+    symbol: 'O',
+    text: 'Parede de oxigênio: fecha o contorno',
+  },
+  {
+    classes: 'cell-seen cell-oxygenated',
+    symbol: '·',
+    text: 'Interior com oxigênio',
+  },
   { classes: 'cell-visited', symbol: 's', text: 'Semente de trigo' },
   { classes: 'cell-visited', symbol: 'f', text: 'Semente de feijão' },
-  { classes: 'cell-seen ground-workbench', symbol: 'W', text: 'Estação de trabalho. Fabrique sobre ela com materiais da carga.' },
-  { classes: 'cell-visited cell-item-branch', symbol: ',', text: 'Galho no chão' },
-  { classes: 'cell-visited cell-item-stone', symbol: 'o', text: 'Pedra no chão' },
-  { classes: 'cell-visited cell-item-log', symbol: '=', text: 'Tronco no chão' },
-  { classes: 'cell-visited', symbol: PILE_SYMBOL, text: 'Pilha de itens no chão' },
-  { classes: 'cell-visited cell-item-log', symbol: 'H', text: 'Madeira nobre no chão' },
-  { classes: 'cell-visited cell-item-log', symbol: 'A', text: 'Madeira ancestral no chão' },
-  { classes: 'cell-visited cell-item-iron', symbol: 'c', text: 'Cobre no chão' },
-  { classes: 'cell-visited cell-item-iron', symbol: '%', text: 'Ferro no chão' },
+  {
+    classes: 'cell-seen ground-workbench',
+    symbol: 'W',
+    text: 'Estação de trabalho. Fabrique sobre ela com materiais da carga.',
+  },
+  {
+    classes: 'cell-visited cell-item-branch',
+    symbol: ',',
+    text: 'Galho no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-stone',
+    symbol: 'o',
+    text: 'Pedra no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-log',
+    symbol: '=',
+    text: 'Tronco no chão',
+  },
+  {
+    classes: 'cell-visited',
+    symbol: PILE_SYMBOL,
+    text: 'Pilha de itens no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-log',
+    symbol: 'H',
+    text: 'Madeira nobre no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-log',
+    symbol: 'A',
+    text: 'Madeira ancestral no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-iron',
+    symbol: 'c',
+    text: 'Cobre no chão',
+  },
+  {
+    classes: 'cell-visited cell-item-iron',
+    symbol: '%',
+    text: 'Ferro no chão',
+  },
   { classes: 'cell-visited cell-item-iron', symbol: 'G', text: 'Ouro no chão' },
-  { classes: 'cell-visited cell-item-iron', symbol: 'D', text: 'Diamante no chão' },
+  {
+    classes: 'cell-visited cell-item-iron',
+    symbol: 'D',
+    text: 'Diamante no chão',
+  },
 ] as const;
 
 const MIN_CELL_SIZE = 4;
@@ -113,7 +213,12 @@ export const MapGrid = memo(function MapGrid({
     const move = (event: PointerEvent): void => {
       const drag = dragRef.current;
       const viewport = viewportRef.current;
-      if (drag === null || viewport === null || event.pointerId !== drag.pointerId) return;
+      if (
+        drag === null ||
+        viewport === null ||
+        event.pointerId !== drag.pointerId
+      )
+        return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
       if (!drag.moved && Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
@@ -148,7 +253,9 @@ export const MapGrid = memo(function MapGrid({
       }
     };
     viewport.addEventListener('wheel', zoomWithWheel, { passive: false });
-    return () => { viewport.removeEventListener('wheel', zoomWithWheel); };
+    return () => {
+      viewport.removeEventListener('wheel', zoomWithWheel);
+    };
   }, [cellSize]);
 
   const setZoom = (value: number): void => {
@@ -202,7 +309,10 @@ export const MapGrid = memo(function MapGrid({
           Visão geral
         </button>
       </div>
-      <p className="map-help">Role para zoom · Arraste para mover · Ctrl + clique numa casa para inserir a posição no script</p>
+      <p className="map-help">
+        Role para zoom · Arraste para mover · Ctrl + clique numa casa para
+        inserir a posição no script
+      </p>
       <div className="map-stage">
         {overlay}
         <div
@@ -254,10 +364,17 @@ export const MapGrid = memo(function MapGrid({
                   }}
                 >
                   {label(cell)}
-                  {cell.items && <span className="cell-pile-marker" aria-hidden="true">{PILE_SYMBOL}</span>}
-                  {cell.isBase && (cell.kind === 'self' || cell.kind === 'other') && (
-                    <span className="cell-base-marker" aria-hidden="true">B</span>
+                  {cell.items && (
+                    <span className="cell-pile-marker" aria-hidden="true">
+                      {PILE_SYMBOL}
+                    </span>
                   )}
+                  {cell.isBase &&
+                    (cell.kind === 'self' || cell.kind === 'other') && (
+                      <span className="cell-base-marker" aria-hidden="true">
+                        B
+                      </span>
+                    )}
                 </button>
               ))}
           </div>
@@ -271,10 +388,15 @@ export const MapGrid = memo(function MapGrid({
           </li>
         ))}
       </ul>
-      <ul className="map-legend map-legend-details" aria-label="Elementos e simbolos do mapa">
+      <ul
+        className="map-legend map-legend-details"
+        aria-label="Elementos e simbolos do mapa"
+      >
         {MAP_DETAILS.map(({ classes, symbol, text }, index) => (
-          <li key={`${classes}-${index}`}>
-            <span className={`cell ${classes}`} aria-hidden="true">{symbol}</span>
+          <li key={`${classes}-${String(index)}`}>
+            <span className={`cell ${classes}`} aria-hidden="true">
+              {symbol}
+            </span>
             {text}
           </li>
         ))}

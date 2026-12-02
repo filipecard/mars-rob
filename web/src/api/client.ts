@@ -21,11 +21,17 @@ export class ApiClient {
     return this.#request('POST', '/api/orders', { line });
   }
 
-  listMessages(): Promise<{ from: number; to: number; text: string; tick: number }[]> {
+  listMessages(): Promise<
+    { from: number; to: number; text: string; tick: number }[]
+  > {
     return this.#request('GET', '/api/messages');
   }
 
-  sendMessage(from: number, to: number, text: string): Promise<{ from: number; to: number; text: string; tick: number }[]> {
+  sendMessage(
+    from: number,
+    to: number,
+    text: string,
+  ): Promise<{ from: number; to: number; text: string; tick: number }[]> {
     return this.#request('POST', '/api/messages', { from, to, text });
   }
 
@@ -40,8 +46,15 @@ export class ApiClient {
     return this.#request('POST', `/api/robots/${String(robotId)}/stop`);
   }
 
-  selectQuickSlot(robotId: number, slot: number, item?: string | null): Promise<{ ok: true }> {
-    return this.#request('POST', `/api/robots/${String(robotId)}/quick-slot`, { slot, item });
+  selectQuickSlot(
+    robotId: number,
+    slot: number,
+    item?: string | null,
+  ): Promise<{ ok: true }> {
+    return this.#request('POST', `/api/robots/${String(robotId)}/quick-slot`, {
+      slot,
+      item,
+    });
   }
 
   // RN20

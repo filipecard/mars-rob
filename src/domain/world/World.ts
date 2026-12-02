@@ -3,8 +3,18 @@ import { allFreeCellsConnected, corners, Grid } from '../value-objects/Grid.js';
 import { keyOf, Obstacle, sideNeighbors } from '../value-objects/Obstacle.js';
 import { Position } from '../value-objects/Position.js';
 import { Inventory } from './Inventory.js';
-import { RECIPES, type ColonySnapshot, type FarmPlot, type Seed } from './Colony.js';
-import { isLooseItem, itemFromSave, type ItemCounts, type ItemKind } from './Item.js';
+import {
+  RECIPES,
+  type ColonySnapshot,
+  type FarmPlot,
+  type Seed,
+} from './Colony.js';
+import {
+  isLooseItem,
+  itemFromSave,
+  type ItemCounts,
+  type ItemKind,
+} from './Item.js';
 import type { CellSnapshot, Ground, Terrain } from './Terrain.js';
 import { WAREHOUSE_PER_LEVEL } from './Upgrade.js';
 
@@ -96,7 +106,12 @@ export interface WorldSnapshot {
   ticks?: number;
   grid: { min: number; max: number; obstacles: [number, number][][] };
   settings: WorldSettings;
-  trees: { cells: [number, number][]; age: number; lifespan: number; wood?: Tree['wood'] }[];
+  trees: {
+    cells: [number, number][];
+    age: number;
+    lifespan: number;
+    wood?: Tree['wood'];
+  }[];
   ores: { x: number; y: number; remaining: number; mineral?: Ore['mineral'] }[];
   minedRocks?: [number, number][];
   items: { x: number; y: number; item: ItemKind }[];
@@ -181,7 +196,11 @@ export class World implements Terrain {
     }
     for (const { x, y, remaining, mineral } of snapshot.ores) {
       const position = Position.create(x, y);
-      world.#ores.set(keyOf(position), { position, remaining, mineral: mineral ?? 'iron' });
+      world.#ores.set(keyOf(position), {
+        position,
+        remaining,
+        mineral: mineral ?? 'iron',
+      });
     }
     for (const { x, y, item } of snapshot.items) {
       const restored = itemFromSave(item);
@@ -198,9 +217,12 @@ export class World implements Terrain {
     if (snapshot.colony) {
       world.#tutorial = snapshot.colony.tutorial;
       world.#firstHarvest = snapshot.colony.firstHarvest;
-      for (const item of snapshot.colony.researched) world.#researched.add(item);
-      for (const [key, plot] of snapshot.colony.plots) world.#plots.set(key, { ...plot });
-      for (const key of snapshot.colony.wallPipes ?? []) world.#wallPipes.add(key);
+      for (const item of snapshot.colony.researched)
+        world.#researched.add(item);
+      for (const [key, plot] of snapshot.colony.plots)
+        world.#plots.set(key, { ...plot });
+      for (const key of snapshot.colony.wallPipes ?? [])
+        world.#wallPipes.add(key);
       for (const key of snapshot.colony.bridges ?? []) world.#bridges.add(key);
     }
     for (let level = 0; level < snapshot.warehouseLevel; level++) {
@@ -234,12 +256,14 @@ export class World implements Terrain {
         lifespan,
         wood,
       })),
-      ores: [...this.#ores.values()].map(({ position, remaining, mineral }) => ({
-        x: position.x,
-        y: position.y,
-        remaining,
-        mineral,
-      })),
+      ores: [...this.#ores.values()].map(
+        ({ position, remaining, mineral }) => ({
+          x: position.x,
+          y: position.y,
+          remaining,
+          mineral,
+        }),
+      ),
       minedRocks: [...this.#minedRocks].map((key) => {
         const [x = 0, y = 0] = key.split(',').map(Number);
         return [x, y] as [number, number];
@@ -250,19 +274,30 @@ export class World implements Terrain {
       }),
       warehouse: this.warehouse.counts(),
       warehouseLevel: this.#warehouseLevel,
-      ...(this.#miningDrops.size === 0 ? {} : { miningDrops: [...this.#miningDrops].map(([key, items]) => {
+      ...(this.#miningDrops.size === 0
+        ? {}
+        : {
+            miningDrops: [...this.#miningDrops].map(([key, items]) => {
+              const [x = 0, y = 0] = key.split(',').map(Number);
+              return { x, y, items: [...items] };
+            }),
+          }),
+      specialGround: [...this.#specialGround].map(([key, ground]) => {
         const [x = 0, y = 0] = key.split(',').map(Number);
-        return { x, y, items: [...items] };
-      }) }),
-      specialGround: [...this.#specialGround].map(([key, ground]) => { const [x = 0, y = 0] = key.split(',').map(Number); return { x, y, ground }; }),
-      ...(this.#tutorial === null ? {} : { colony: {
-        tutorial: this.#tutorial,
-        firstHarvest: this.#firstHarvest,
-        researched: [...this.#researched],
-        plots: [...this.#plots].map(([key, plot]) => [key, { ...plot }]),
-        wallPipes: [...this.#wallPipes],
-        bridges: [...this.#bridges],
-      } }),
+        return { x, y, ground };
+      }),
+      ...(this.#tutorial === null
+        ? {}
+        : {
+            colony: {
+              tutorial: this.#tutorial,
+              firstHarvest: this.#firstHarvest,
+              researched: [...this.#researched],
+              plots: [...this.#plots].map(([key, plot]) => [key, { ...plot }]),
+              wallPipes: [...this.#wallPipes],
+              bridges: [...this.#bridges],
+            },
+          }),
     };
   }
 
@@ -283,7 +318,13 @@ export class World implements Terrain {
   }
 
   get itemCount(): number {
-    return this.#items.size + [...this.#miningDrops.values()].reduce((count, items) => count + items.length, 0);
+    return (
+      this.#items.size +
+      [...this.#miningDrops.values()].reduce(
+        (count, items) => count + items.length,
+        0,
+      )
+    );
   }
 
   get warehouseLevel(): number {
@@ -345,21 +386,35 @@ export class World implements Terrain {
       this.#items.delete(key);
     }
     this.#addTree({ cells: starterTree, age: 0, lifespan: 0, wood: 'log' });
-    this.#ores.set(keyOf(starterOre), { position: starterOre, remaining: 8, mineral: 'copper' });
+    this.#ores.set(keyOf(starterOre), {
+      position: starterOre,
+      remaining: 8,
+      mineral: 'copper',
+    });
     const supplies: ItemKind[] = [
-      ...Array<ItemKind>(8).fill('branch'), ...Array<ItemKind>(7).fill('stone'),
-      'wheatSeed', 'wheatSeed',
+      ...Array<ItemKind>(8).fill('branch'),
+      ...Array<ItemKind>(7).fill('stone'),
+      'wheatSeed',
+      'wheatSeed',
     ];
     const queue = [this.base];
     const seen = new Set([keyOf(this.base)]);
     for (const cell of queue) {
       const item = supplies[0];
       if (item === undefined) break;
-      if (!this.isBase(cell) && !this.#starterPlot(cell) && this.placeItem(cell, item)) {
+      if (
+        !this.isBase(cell) &&
+        !this.#starterPlot(cell) &&
+        this.placeItem(cell, item)
+      ) {
         supplies.shift();
       }
       for (const next of sideNeighbors(cell)) {
-        if (this.contains(next) && !this.isBlocked(next) && !seen.has(keyOf(next))) {
+        if (
+          this.contains(next) &&
+          !this.isBlocked(next) &&
+          !seen.has(keyOf(next))
+        ) {
           seen.add(keyOf(next));
           queue.push(next);
         }
@@ -378,7 +433,9 @@ export class World implements Terrain {
   get colonyProgress() {
     if (this.#tutorial === null) return null;
     const irrigated = this.#irrigated();
-    const irrigation = [...this.#plots.keys()].some((key) => irrigated.has(key));
+    const irrigation = [...this.#plots.keys()].some((key) =>
+      irrigated.has(key),
+    );
     const oxygen = this.#oxygenAreas().areas;
     const food = this.warehouse.count('wheat') + this.warehouse.count('bean');
     return {
@@ -396,19 +453,29 @@ export class World implements Terrain {
   }
 
   knowsRecipe(recipe: (typeof RECIPES)[number]): boolean {
-    return recipe.research === undefined || this.#researched.has(recipe.research);
+    return (
+      recipe.research === undefined || this.#researched.has(recipe.research)
+    );
   }
 
   research(item: ItemKind): boolean {
-    if (this.#researched.has(item) || !RECIPES.some((recipe) => recipe.research === item)) return false;
+    if (
+      this.#researched.has(item) ||
+      !RECIPES.some((recipe) => recipe.research === item)
+    )
+      return false;
     if (!this.warehouse.take({ [item]: 1 })) return false;
     this.#researched.add(item);
     return true;
   }
 
-  build(position: Position, ground: 'oxygen' | 'bridge' | 'pump' | 'pipe' | 'workbench'): boolean {
+  build(
+    position: Position,
+    ground: 'oxygen' | 'bridge' | 'pump' | 'pipe' | 'workbench',
+  ): boolean {
     const current = this.#groundAt(position);
-    if (!this.contains(position) || this.itemAt(position) !== null) return false;
+    if (!this.contains(position) || this.itemAt(position) !== null)
+      return false;
     if (ground === 'pipe' && current === 'oxygen') {
       const key = keyOf(position);
       if (this.#wallPipes.has(key)) return false;
@@ -448,7 +515,8 @@ export class World implements Terrain {
       for (let y = this.min; y <= this.max; y++) {
         for (let x = this.min; x <= this.max; x++) {
           const start = Position.create(x, y);
-          if (seen.has(keyOf(start)) || this.#groundAt(start) === 'oxygen') continue;
+          if (seen.has(keyOf(start)) || this.#groundAt(start) === 'oxygen')
+            continue;
           const queue = [start];
           seen.add(keyOf(start));
           let leaks = false;
@@ -490,7 +558,12 @@ export class World implements Terrain {
 
   till(position: Position): boolean {
     const key = keyOf(position);
-    if (this.#groundAt(position) !== 'free' || !this.hasOxygen(position) || this.#plots.has(key)) return false;
+    if (
+      this.#groundAt(position) !== 'free' ||
+      !this.hasOxygen(position) ||
+      this.#plots.has(key)
+    )
+      return false;
     this.#plots.set(key, { seed: null, moisture: 0, growth: 0 });
     return true;
   }
@@ -522,18 +595,21 @@ export class World implements Terrain {
 
   #irrigated(): Set<string> {
     const reached = new Set<string>();
-    const queue = [...this.#specialGround].filter(([key, ground]) => {
-      if (ground !== 'pump') return false;
-      const [x = 0, y = 0] = key.split(',').map(Number);
-      return this.nearRiver(Position.create(x, y));
-    }).map(([key]) => key);
+    const queue = [...this.#specialGround]
+      .filter(([key, ground]) => {
+        if (ground !== 'pump') return false;
+        const [x = 0, y = 0] = key.split(',').map(Number);
+        return this.nearRiver(Position.create(x, y));
+      })
+      .map(([key]) => key);
     for (const position of queue) {
       const [x = 0, y = 0] = position.split(',').map(Number);
       for (const neighbor of sideNeighbors(Position.create(x, y))) {
         const key = keyOf(neighbor);
         if (reached.has(key)) continue;
         reached.add(key);
-        if (this.#specialGround.get(key) === 'pipe' || this.#wallPipes.has(key)) queue.push(key);
+        if (this.#specialGround.get(key) === 'pipe' || this.#wallPipes.has(key))
+          queue.push(key);
       }
     }
     return reached;
@@ -560,16 +636,23 @@ export class World implements Terrain {
   takeItem(position: Position, selection?: ItemKind | number): ItemKind | null {
     const key = keyOf(position);
     const item = this.#items.get(key);
-    if (item !== undefined && (selection === undefined || selection === item || selection === 0)) {
+    if (
+      item !== undefined &&
+      (selection === undefined || selection === item || selection === 0)
+    ) {
       this.#items.delete(key);
       return item;
     }
     const drops = this.#miningDrops.get(key);
     if (drops === undefined) return null;
-    const index = typeof selection === 'number'
-      ? selection - (item === undefined ? 0 : 1)
-      : selection === undefined ? 0 : drops.indexOf(selection);
-    if (!Number.isInteger(index) || index < 0 || index >= drops.length) return null;
+    const index =
+      typeof selection === 'number'
+        ? selection - (item === undefined ? 0 : 1)
+        : selection === undefined
+          ? 0
+          : drops.indexOf(selection);
+    if (!Number.isInteger(index) || index < 0 || index >= drops.length)
+      return null;
     const [extracted] = drops.splice(index, 1);
     if (drops.length === 0) this.#miningDrops.delete(key);
     return extracted ?? null;
@@ -585,7 +668,8 @@ export class World implements Terrain {
   // Põe o item numa casa livre e sem item; devolve se conseguiu
   placeItem(position: Position, item: ItemKind): boolean {
     if (
-      !isLooseItem(item) || !this.contains(position) ||
+      !isLooseItem(item) ||
+      !this.contains(position) ||
       this.isBlocked(position) ||
       this.itemAt(position) !== null
     ) {
@@ -612,13 +696,17 @@ export class World implements Terrain {
           !this.isBlocked(position) &&
           this.itemAt(position) === null &&
           !occupied(position)
-        ) cells.push(position);
+        )
+          cells.push(position);
       }
     }
-    cells.sort((a, b) =>
-      Math.abs(a.x - center.x) + Math.abs(a.y - center.y) -
-      (Math.abs(b.x - center.x) + Math.abs(b.y - center.y)) ||
-      a.y - b.y || a.x - b.x,
+    cells.sort(
+      (a, b) =>
+        Math.abs(a.x - center.x) +
+          Math.abs(a.y - center.y) -
+          (Math.abs(b.x - center.x) + Math.abs(b.y - center.y)) ||
+        a.y - b.y ||
+        a.x - b.x,
     );
     if (cells.length < loose.length) return false;
     for (const [index, cell] of cells.slice(0, loose.length).entries()) {
@@ -694,7 +782,12 @@ export class World implements Terrain {
       const irrigated = this.#irrigated();
       for (const [key, plot] of this.#plots) {
         if (irrigated.has(key)) plot.moisture = 6;
-        if (this.#oxygenAreas().cells.has(key) && plot.seed !== null && plot.moisture > 0 && plot.growth < 6) {
+        if (
+          this.#oxygenAreas().cells.has(key) &&
+          plot.seed !== null &&
+          plot.moisture > 0 &&
+          plot.growth < 6
+        ) {
           plot.growth++;
           plot.moisture--;
         }
@@ -752,14 +845,22 @@ export class World implements Terrain {
   }
 
   // Para testes e cenários: uma árvore nas casas dadas (respeitando RN11)
-  plantTree(cells: readonly Position[], lifespan = 0, wood: Tree['wood'] = 'log'): void {
+  plantTree(
+    cells: readonly Position[],
+    lifespan = 0,
+    wood: Tree['wood'] = 'log',
+  ): void {
     if (!this.#canBlock(cells, () => false)) {
       throw new RangeError('Não dá para plantar a árvore nessas casas');
     }
     this.#addTree({ cells: [...cells], age: 0, lifespan, wood });
   }
 
-  addOre(position: Position, remaining = this.settings.oreUses, mineral: Ore['mineral'] = 'iron'): void {
+  addOre(
+    position: Position,
+    remaining = this.settings.oreUses,
+    mineral: Ore['mineral'] = 'iron',
+  ): void {
     if (!this.#canBlock([position], () => false)) {
       throw new RangeError('Não dá para pôr a jazida nessa casa');
     }
@@ -778,12 +879,13 @@ export class World implements Terrain {
       return 'ore';
     }
     if (this.#bridges.has(key)) return 'bridge';
-    return this.isBase(position) ? 'base' : this.#specialGround.get(key) ?? 'free';
+    return this.isBase(position)
+      ? 'base'
+      : (this.#specialGround.get(key) ?? 'free');
   }
 
   #populate(): void {
-    const { stones, initialTrees, initialOres, treeMaxCells } =
-      this.settings;
+    const { stones, initialTrees, initialOres, treeMaxCells } = this.settings;
     let placed = 0;
     for (let i = 0; i < stones * 20 && placed < stones; i++) {
       const cell = this.#randomCell();
@@ -805,9 +907,18 @@ export class World implements Terrain {
     for (let i = 0; i < initialOres; i++) {
       this.#spawnOre(() => false);
     }
-    for (let i = 0; i < Math.floor((this.max - this.min + 1) ** 2 * 0.025); i++) {
+    for (
+      let i = 0;
+      i < Math.floor((this.max - this.min + 1) ** 2 * 0.025);
+      i++
+    ) {
       const cell = this.#randomCell();
-      if (!this.#nearBase(cell) && !this.isBlocked(cell) && !this.#items.has(keyOf(cell)) && !this.isBase(cell)) {
+      if (
+        !this.#nearBase(cell) &&
+        !this.isBlocked(cell) &&
+        !this.#items.has(keyOf(cell)) &&
+        !this.isBase(cell)
+      ) {
         this.#specialGround.set(keyOf(cell), i % 2 === 0 ? 'sand' : 'ice');
       }
     }
@@ -823,7 +934,8 @@ export class World implements Terrain {
             ? 0
             : treeLifespan + Math.floor((this.#random() * treeLifespan) / 2);
         const roll = this.#random();
-        const wood = roll < 0.6 ? 'log' : roll < 0.9 ? 'hardwood' : 'ancientWood';
+        const wood =
+          roll < 0.6 ? 'log' : roll < 0.9 ? 'hardwood' : 'ancientWood';
         const tree: Tree = { cells: [cell], age: 0, lifespan, wood };
         this.#addTree(tree);
         return tree;
@@ -840,7 +952,14 @@ export class World implements Terrain {
       const cell = rock && pick(sideNeighbors(rock), this.#random);
       if (cell !== undefined && this.#canBlock([cell], isOccupied)) {
         const roll = this.#random();
-        const mineral = roll < 0.5 ? 'copper' : roll < 0.82 ? 'iron' : roll < 0.96 ? 'gold' : 'diamond';
+        const mineral =
+          roll < 0.5
+            ? 'copper'
+            : roll < 0.82
+              ? 'iron'
+              : roll < 0.96
+                ? 'gold'
+                : 'diamond';
         this.#ores.set(keyOf(cell), {
           position: cell,
           remaining: this.settings.oreUses,
@@ -878,7 +997,13 @@ export class World implements Terrain {
     for (const [key, item] of this.#items) {
       if (item !== 'branch') continue;
       const [x = 0, y = 0] = key.split(',').map(Number);
-      if (tree.cells.some((cell) => Math.abs(cell.x - x) <= BRANCH_RADIUS && Math.abs(cell.y - y) <= BRANCH_RADIUS)) {
+      if (
+        tree.cells.some(
+          (cell) =>
+            Math.abs(cell.x - x) <= BRANCH_RADIUS &&
+            Math.abs(cell.y - y) <= BRANCH_RADIUS,
+        )
+      ) {
         nearbyBranches++;
       }
     }

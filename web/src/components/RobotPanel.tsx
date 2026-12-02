@@ -25,7 +25,16 @@ const PROGRAM_LABELS = {
   script: 'Rodando script',
 } as const;
 
-export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runtimeError, onClearError, onClearOutputs }: Props) {
+export function RobotPanel({
+  robot,
+  materialNames,
+  outputs,
+  api,
+  baseMenu,
+  runtimeError,
+  onClearError,
+  onClearOutputs,
+}: Props) {
   const [source, setSource] = useState(() =>
     loadSavedScript(localStorage, robot.id),
   );
@@ -38,8 +47,15 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
   const [routeMessage, setRouteMessage] = useState('');
-  const [robotName, setRobotName] = useState(() => localStorage.getItem(`mars-rob-name-${robot.id}`) ?? `Robô ${robot.id}`);
-  const [robotColor, setRobotColor] = useState(() => localStorage.getItem(`mars-rob-color-${robot.id}`) ?? '#f3f7ff');
+  const [robotName, setRobotName] = useState(
+    () =>
+      localStorage.getItem(`mars-rob-name-${String(robot.id)}`) ??
+      `Robô ${String(robot.id)}`,
+  );
+  const [robotColor, setRobotColor] = useState(
+    () =>
+      localStorage.getItem(`mars-rob-color-${String(robot.id)}`) ?? '#f3f7ff',
+  );
   const { map } = robot;
   const { known, total } = exploration(map);
   const error = syntaxError ?? runtimeError;
@@ -68,7 +84,33 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
   return (
     <article className="robot" aria-labelledby={`robot-${String(robot.id)}`}>
       <header className="robot-head">
-        <div className="robot-identity"><span className="robot-color" style={{ background: robotColor }} /><input aria-label={`Nome do robô ${robot.id}`} value={robotName} maxLength={24} onChange={(event) => { setRobotName(event.target.value); localStorage.setItem(`mars-rob-name-${robot.id}`, event.target.value); }} /><input aria-label={`Cor do robô ${robot.id}`} type="color" value={robotColor} onChange={(event) => { setRobotColor(event.target.value); localStorage.setItem(`mars-rob-color-${robot.id}`, event.target.value); }} /></div>
+        <div className="robot-identity">
+          <span className="robot-color" style={{ background: robotColor }} />
+          <input
+            aria-label={`Nome do robô ${String(robot.id)}`}
+            value={robotName}
+            maxLength={24}
+            onChange={(event) => {
+              setRobotName(event.target.value);
+              localStorage.setItem(
+                `mars-rob-name-${String(robot.id)}`,
+                event.target.value,
+              );
+            }}
+          />
+          <input
+            aria-label={`Cor do robô ${String(robot.id)}`}
+            type="color"
+            value={robotColor}
+            onChange={(event) => {
+              setRobotColor(event.target.value);
+              localStorage.setItem(
+                `mars-rob-color-${String(robot.id)}`,
+                event.target.value,
+              );
+            }}
+          />
+        </div>
         <h2 id={`robot-${String(robot.id)}`}>Robô {robot.id}</h2>
         <p className={`status status-${robot.program ?? 'idle'}`}>
           {robot.program === null ? 'Parado' : PROGRAM_LABELS[robot.program]}
@@ -76,16 +118,44 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
       </header>
       <div className="robot-workbench">
         <section className="robot-map-panel" aria-label="Mapa e recursos">
-          <button type="button" aria-pressed={planning} onClick={() => { setPlanning(!planning); setRouteMessage(''); }}>{planning ? 'Cancelar rota' : 'Planejar rota'}</button>
+          <button
+            type="button"
+            aria-pressed={planning}
+            onClick={() => {
+              setPlanning(!planning);
+              setRouteMessage('');
+            }}
+          >
+            {planning ? 'Cancelar rota' : 'Planejar rota'}
+          </button>
           <MapGrid
             map={map}
-            overlay={<>{baseMenu}<QuickInventory robot={robot} api={api} materialNames={materialNames} /></>}
+            overlay={
+              <>
+                {baseMenu}
+                <QuickInventory
+                  robot={robot}
+                  api={api}
+                  materialNames={materialNames}
+                />
+              </>
+            }
             onCellClick={(x, y) => {
               if (planning) {
                 const commands = routeCommands(map, { x, y });
-                if (commands === null) setRouteMessage('Não há caminho conhecido até essa casa.');
-                else if (commands === '') setRouteMessage('O robô já está nessa casa.');
-                else void api.sendOrders(`${robot.id}:${commands}`).then(() => { setRouteMessage(`Rota enviada: ${commands.length} ações.`); setPlanning(false); });
+                if (commands === null)
+                  setRouteMessage('Não há caminho conhecido até essa casa.');
+                else if (commands === '')
+                  setRouteMessage('O robô já está nessa casa.');
+                else
+                  void api
+                    .sendOrders(`${String(robot.id)}:${commands}`)
+                    .then(() => {
+                      setRouteMessage(
+                        `Rota enviada: ${String(commands.length)} ações.`,
+                      );
+                      setPlanning(false);
+                    });
                 return;
               }
               setSelectedPosition(`(${String(x)}, ${String(y)})`);
@@ -94,8 +164,16 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
               setInsertRequest({ text: `${String(x)}, ${String(y)}`, id });
             }}
           />
-          {planning && <p className="robot-facts">Clique numa casa já explorada e livre para enviar uma rota segura.</p>}
-          {routeMessage !== '' && <p role="status" className="robot-facts">{routeMessage}</p>}
+          {planning && (
+            <p className="robot-facts">
+              Clique numa casa já explorada e livre para enviar uma rota segura.
+            </p>
+          )}
+          {routeMessage !== '' && (
+            <p role="status" className="robot-facts">
+              {routeMessage}
+            </p>
+          )}
           {selectedPosition !== null && (
             <p className="robot-facts">
               Posição selecionada: {selectedPosition} · coordenadas inseridas no
@@ -163,15 +241,38 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
               linha {error.line}, coluna {error.column}: {error.message}
             </p>
           )}
-          <section className="script-output" aria-label={`Saídas do robô ${robot.id}`}>
+          <section
+            className="script-output"
+            aria-label={`Saídas do robô ${String(robot.id)}`}
+          >
             <header>
               <h3>Saídas</h3>
-              <button type="button" disabled={!outputs.some((line) => line.robot === robot.id)} onClick={() => { onClearOutputs(robot.id); }}>Limpar</button>
+              <button
+                type="button"
+                disabled={!outputs.some((line) => line.robot === robot.id)}
+                onClick={() => {
+                  onClearOutputs(robot.id);
+                }}
+              >
+                Limpar
+              </button>
             </header>
             {outputs.filter((line) => line.robot === robot.id).length === 0 ? (
-              <p className="script-output-empty">Chame <code>inventory()</code> ou <code>warehouse()</code> no script para listar os itens aqui.</p>
+              <p className="script-output-empty">
+                Chame <code>inventory()</code> ou <code>warehouse()</code> no
+                script para listar os itens aqui.
+              </p>
             ) : (
-              <ol>{outputs.filter((line) => line.robot === robot.id).map((line, index) => <li key={`${line.tick}-${index}`}><small>tick {line.tick}</small><code>{line.text}</code></li>)}</ol>
+              <ol>
+                {outputs
+                  .filter((line) => line.robot === robot.id)
+                  .map((line, index) => (
+                    <li key={`${String(line.tick)}-${String(index)}`}>
+                      <small>tick {line.tick}</small>
+                      <code>{line.text}</code>
+                    </li>
+                  ))}
+              </ol>
             )}
           </section>
         </section>
@@ -206,12 +307,17 @@ const QUICK_ITEM_NAMES: Record<string, string> = {
   workbench: 'estação de trabalho',
 };
 
-function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'api' | 'materialNames'>) {
+function QuickInventory({
+  robot,
+  api,
+  materialNames,
+}: Pick<Props, 'robot' | 'api' | 'materialNames'>) {
   const [message, setMessage] = useState('');
   const quick = robot.quick;
   if (!quick) return null;
   const selectedItem = quick.slots[quick.selected];
-  const itemName = (item: string): string => materialNames?.[item] ?? QUICK_ITEM_NAMES[item] ?? item;
+  const itemName = (item: string): string =>
+    materialNames?.[item] ?? QUICK_ITEM_NAMES[item] ?? item;
   const choose = (slot: number, item?: string | null): void => {
     setMessage('');
     void api.selectQuickSlot(robot.id, slot, item).catch(() => {
@@ -220,16 +326,25 @@ function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'ap
   };
   return (
     <div className="quick-inventory" aria-label="Inventário rápido">
-      <p>Na mão: <strong>{quick.held === null ? 'vazia' : itemName(quick.held)}</strong></p>
+      <p>
+        Na mão:{' '}
+        <strong>{quick.held === null ? 'vazia' : itemName(quick.held)}</strong>
+      </p>
       <div className="quick-slots">
         {quick.slots.map((item, slot) => (
           <button
             key={slot}
             type="button"
             aria-pressed={slot === quick.selected}
-            aria-label={`Atalho ${slot + 1}: ${item === null ? 'vazio' : itemName(item)}`}
-            title={item === null ? `Atalho ${slot + 1} vazio` : itemName(item)}
-            onClick={() => { choose(slot); }}
+            aria-label={`Atalho ${String(slot + 1)}: ${item === null ? 'vazio' : itemName(item)}`}
+            title={
+              item === null
+                ? `Atalho ${String(slot + 1)} vazio`
+                : itemName(item)
+            }
+            onClick={() => {
+              choose(slot);
+            }}
           >
             <span>{slot + 1}</span>
             <small>{item === null ? 'Vazio' : itemName(item)}</small>
@@ -238,15 +353,28 @@ function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'ap
       </div>
       <label>
         Item do atalho {quick.selected + 1}
-        <select value={quick.slots[quick.selected] ?? ''} onChange={(event) => { choose(quick.selected, event.target.value || null); }}>
+        <select
+          value={quick.slots[quick.selected] ?? ''}
+          onChange={(event) => {
+            choose(quick.selected, event.target.value || null);
+          }}
+        >
           <option value="">Vazio</option>
-          {quick.available.map((item) => <option key={item} value={item}>{itemName(item)}</option>)}
+          {quick.available.map((item) => (
+            <option key={item} value={item}>
+              {itemName(item)}
+            </option>
+          ))}
           {selectedItem != null && !quick.available.includes(selectedItem) && (
-            <option value={selectedItem}>{itemName(selectedItem)} (indisponível)</option>
+            <option value={selectedItem}>
+              {itemName(selectedItem)} (indisponível)
+            </option>
           )}
         </select>
       </label>
-      {robot.oxygen !== undefined && <p>Oxigênio disponível em cilindros abertos: {robot.oxygen} un.</p>}
+      {robot.oxygen !== undefined && (
+        <p>Oxigênio disponível em cilindros abertos: {robot.oxygen} un.</p>
+      )}
       {message && <p role="status">{message}</p>}
     </div>
   );

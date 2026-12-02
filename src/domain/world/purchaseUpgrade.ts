@@ -8,7 +8,8 @@ import {
 } from './Upgrade.js';
 import type { World } from './World.js';
 
-export type UpgradeFailure = 'notAtBase' | 'maxLevel' | 'missing' | 'craftRequired';
+export type UpgradeFailure =
+  'notAtBase' | 'maxLevel' | 'missing' | 'craftRequired';
 
 export type UpgradeCheck =
   | { ok: true; level: number; cost: ItemCounts }

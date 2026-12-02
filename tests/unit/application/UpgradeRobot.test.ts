@@ -30,7 +30,9 @@ describe('UpgradeRobot', () => {
   it('informa itens ausentes e aplica melhoria comprada na base', async () => {
     const { repository, world } = setup();
     const useCase = new UpgradeRobot(repository);
-    expect(await useCase.execute(1, 'pickaxe')).toMatchObject({ reason: 'craftRequired' });
+    expect(await useCase.execute(1, 'pickaxe')).toMatchObject({
+      reason: 'craftRequired',
+    });
     (await repository.get()).fleet.robot(1).applyUpgrade('pickaxe');
     expect(await useCase.execute(1, 'pickaxe')).toMatchObject({
       error: 'UPGRADE_FAILED',

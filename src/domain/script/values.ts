@@ -10,7 +10,8 @@ export interface ListValue {
 }
 
 // Objetos nativos, só de leitura: casa, posição, o próprio robô (self) e o armazém
-export type RecordType = 'cell' | 'position' | 'robot' | 'storage' | 'recipe' | 'ingredients';
+export type RecordType =
+  'cell' | 'position' | 'robot' | 'storage' | 'recipe' | 'ingredients';
 
 export interface RecordValue {
   kind: 'record';

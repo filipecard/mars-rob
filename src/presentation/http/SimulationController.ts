@@ -50,7 +50,8 @@ export interface ApiResponse {
 
 type Listener = (update: UpdateMessage) => void;
 
-const ROBOT_ROUTE = /^\/api\/robots\/([1-9]\d*)\/(script|stop|forget|upgrade|quick-slot)$/;
+const ROBOT_ROUTE =
+  /^\/api\/robots\/([1-9]\d*)\/(script|stop|forget|upgrade|quick-slot)$/;
 
 const error = (status: number, message: string): ApiResponse => ({
   status,
@@ -64,7 +65,12 @@ const NOT_FOUND = error(404, 'Rota não encontrada');
 export class SimulationController {
   readonly #useCases: HttpUseCases;
   readonly #listeners = new Set<Listener>();
-  readonly #messages: { from: number; to: number; text: string; tick: number }[] = [];
+  readonly #messages: {
+    from: number;
+    to: number;
+    text: string;
+    tick: number;
+  }[] = [];
   readonly clock: Clock;
 
   constructor(
@@ -101,8 +107,18 @@ export class SimulationController {
       switch (action) {
         case 'quick-slot': {
           const slot = numberField(body, 'slot');
-          const item = typeof body === 'object' && body !== null && 'item' in body ? body.item : undefined;
-          if (slot === undefined || !await this.#useCases.selectQuickSlot.execute(Number(id), slot, item)) {
+          const item =
+            typeof body === 'object' && body !== null && 'item' in body
+              ? body.item
+              : undefined;
+          if (
+            slot === undefined ||
+            !(await this.#useCases.selectQuickSlot.execute(
+              Number(id),
+              slot,
+              item,
+            ))
+          ) {
             return error(400, 'Espaço ou item indisponível.');
           }
           await this.#notify([]);
@@ -148,7 +164,10 @@ export class SimulationController {
       case 'POST /api/load':
         return this.#load(body);
       case 'GET /api/save-file':
-        return { status: 200, body: await this.#useCases.saveGame.exportSnapshot() };
+        return {
+          status: 200,
+          body: await this.#useCases.saveGame.exportSnapshot(),
+        };
       case 'POST /api/save-file': {
         const result = await this.#useCases.loadGame.importSnapshot(body);
         if (!result.ok) return { status: 400, body: result };
@@ -175,15 +194,32 @@ export class SimulationController {
     const from = numberField(body, 'from');
     const to = numberField(body, 'to');
     const text = field(body, 'text')?.trim();
-    if (from === undefined || to === undefined || text === undefined || text.length === 0 || text.length > 240) {
-      return error(400, 'Envie {"from": 1, "to": 2, "text": "mensagem"} com até 240 caracteres.');
+    if (
+      from === undefined ||
+      to === undefined ||
+      text === undefined ||
+      text.length === 0 ||
+      text.length > 240
+    ) {
+      return error(
+        400,
+        'Envie {"from": 1, "to": 2, "text": "mensagem"} com até 240 caracteres.',
+      );
     }
     const state = await this.#useCases.describeSimulation.execute();
     const sender = state.robots.find((robot) => robot.id === from);
     const receiver = state.robots.find((robot) => robot.id === to);
-    if (sender === undefined || receiver === undefined) return error(404, 'Robô não encontrado.');
-    if (Math.abs(sender.map.robot.x - receiver.map.robot.x) + Math.abs(sender.map.robot.y - receiver.map.robot.y) !== 1) {
-      return error(400, 'Os robôs precisam estar lado a lado para trocar mensagens.');
+    if (sender === undefined || receiver === undefined)
+      return error(404, 'Robô não encontrado.');
+    if (
+      Math.abs(sender.map.robot.x - receiver.map.robot.x) +
+        Math.abs(sender.map.robot.y - receiver.map.robot.y) !==
+      1
+    ) {
+      return error(
+        400,
+        'Os robôs precisam estar lado a lado para trocar mensagens.',
+      );
     }
     this.#messages.push({ from, to, text, tick: state.tick });
     if (this.#messages.length > 50) this.#messages.shift();
@@ -315,7 +351,10 @@ function field(body: unknown, name: string): string | undefined {
 }
 
 function numberField(body: unknown, name: string): number | undefined {
-  if (typeof body !== 'object' || body === null || !(name in body)) return undefined;
+  if (typeof body !== 'object' || body === null || !(name in body))
+    return undefined;
   const value = (body as Record<string, unknown>)[name];
-  return typeof value === 'number' && Number.isInteger(value) ? value : undefined;
+  return typeof value === 'number' && Number.isInteger(value)
+    ? value
+    : undefined;
 }

@@ -12,7 +12,15 @@ import {
 } from '../value-objects/Orientation.js';
 import { Position } from '../value-objects/Position.js';
 import { Inventory } from '../world/Inventory.js';
-import { ITEM_KINDS, itemFromSave, OXYGEN_CYLINDERS, QUICK_SLOT_COUNT, type HeldItem, type ItemCounts, type OxygenCylinder } from '../world/Item.js';
+import {
+  ITEM_KINDS,
+  itemFromSave,
+  OXYGEN_CYLINDERS,
+  QUICK_SLOT_COUNT,
+  type HeldItem,
+  type ItemCounts,
+  type OxygenCylinder,
+} from '../world/Item.js';
 import type { CellSnapshot, Ground, Terrain } from '../world/Terrain.js';
 import {
   BATTERY_PER_LEVEL,
@@ -155,7 +163,13 @@ export class Robot {
     robot.#solar = snapshot.solar;
     for (const { item, units } of OXYGEN_CYLINDERS) {
       const remaining = snapshot.oxygen?.[item];
-      if (remaining !== undefined && Number.isInteger(remaining) && remaining > 0 && remaining <= units) robot.#oxygen[item] = remaining;
+      if (
+        remaining !== undefined &&
+        Number.isInteger(remaining) &&
+        remaining > 0 &&
+        remaining <= units
+      )
+        robot.#oxygen[item] = remaining;
     }
     for (const [kind, count] of Object.entries(snapshot.cargo)) {
       const item = itemFromSave(kind);
@@ -169,7 +183,10 @@ export class Robot {
       for (let slot = 0; slot < QUICK_SLOT_COUNT; slot++) {
         const item = snapshot.quick.slots[slot];
         if (item === 'axe' || item === 'pickaxe' || typeof item === 'string') {
-          robot.#quickSlots[slot] = item === 'axe' || item === 'pickaxe' ? item : itemFromSave(item) ?? null;
+          robot.#quickSlots[slot] =
+            item === 'axe' || item === 'pickaxe'
+              ? item
+              : (itemFromSave(item) ?? null);
         }
       }
       robot.selectQuickSlot(snapshot.quick.selected);
@@ -197,7 +214,10 @@ export class Robot {
       battery: this.#battery,
       solar: this.#solar,
       ...(this.oxygen > 0 ? { oxygen: { ...this.#oxygen } } : {}),
-      ...(this.#quickSlots.some((item) => item !== null) || this.#selectedQuickSlot !== 0 ? { quick: this.quickInventory } : {}),
+      ...(this.#quickSlots.some((item) => item !== null) ||
+      this.#selectedQuickSlot !== 0
+        ? { quick: this.quickInventory }
+        : {}),
       cargo: this.cargo.counts(),
       levels: this.levels,
       explored: this.memory().map(({ position, seen }) => ({
@@ -213,7 +233,10 @@ export class Robot {
   }
 
   get oxygen(): number {
-    return OXYGEN_CYLINDERS.reduce((sum, { item }) => sum + (this.#oxygen[item] ?? 0), 0);
+    return OXYGEN_CYLINDERS.reduce(
+      (sum, { item }) => sum + (this.#oxygen[item] ?? 0),
+      0,
+    );
   }
 
   get quickInventory(): NonNullable<RobotSnapshot['quick']> {
@@ -226,17 +249,21 @@ export class Robot {
   }
 
   get quickItems(): HeldItem[] {
-    const items: HeldItem[] = ITEM_KINDS.filter((item) => this.cargo.count(item) > 0);
+    const items: HeldItem[] = ITEM_KINDS.filter(
+      (item) => this.cargo.count(item) > 0,
+    );
     if (this.hasAxe) items.push('axe');
     if (this.hasPickaxe) items.push('pickaxe');
     for (const { item } of OXYGEN_CYLINDERS) {
-      if ((this.#oxygen[item] ?? 0) > 0 && !items.includes(item)) items.push(item);
+      if ((this.#oxygen[item] ?? 0) > 0 && !items.includes(item))
+        items.push(item);
     }
     return items;
   }
 
   selectQuickSlot(slot: number, item?: HeldItem | null): boolean {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= QUICK_SLOT_COUNT) return false;
+    if (!Number.isInteger(slot) || slot < 0 || slot >= QUICK_SLOT_COUNT)
+      return false;
     if (item !== undefined) {
       if (item !== null && !this.quickItems.includes(item)) return false;
       this.#quickSlots[slot] = item;

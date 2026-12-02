@@ -103,7 +103,10 @@ async function route(
     let body: unknown;
     try {
       const importing = method === 'POST' && url.pathname === '/api/save-file';
-      body = await readJson(request, importing ? MAX_SAVE_BYTES : MAX_BODY_BYTES);
+      body = await readJson(
+        request,
+        importing ? MAX_SAVE_BYTES : MAX_BODY_BYTES,
+      );
     } catch {
       send(response, 400, { error: 'O corpo deve ser um JSON válido' });
       return;
@@ -130,7 +133,10 @@ function send(response: ServerResponse, status: number, body: unknown): void {
   response.end(JSON.stringify(body));
 }
 
-async function readJson(request: IncomingMessage, maxBytes: number): Promise<unknown> {
+async function readJson(
+  request: IncomingMessage,
+  maxBytes: number,
+): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {

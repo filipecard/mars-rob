@@ -16,7 +16,9 @@ export function SaveControls({ api }: { api: ApiClient }) {
       const timestamp = new Date().toISOString().replaceAll(':', '-');
       link.download = `mars-rob-${timestamp}.json`;
       link.click();
-      setTimeout(() => { URL.revokeObjectURL(url); }, 1_000);
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1_000);
       setMessage('Arquivo de mundo pronto para baixar.');
     } catch {
       setMessage('Não foi possível salvar o mundo.');
@@ -29,9 +31,11 @@ export function SaveControls({ api }: { api: ApiClient }) {
     setBusy(true);
     setMessage('');
     try {
-      setMessage(await api.importSave(file)
-        ? 'Mundo carregado.'
-        : 'Arquivo inválido ou grande demais.');
+      setMessage(
+        (await api.importSave(file))
+          ? 'Mundo carregado.'
+          : 'Arquivo inválido ou grande demais.',
+      );
     } catch {
       setMessage('Não foi possível carregar o mundo.');
     } finally {
@@ -41,8 +45,16 @@ export function SaveControls({ api }: { api: ApiClient }) {
 
   return (
     <section className="save-controls" aria-label="Salvar e carregar mundo">
-      <button type="button" disabled={busy} onClick={() => void save()}>Salvar</button>
-      <button type="button" disabled={busy} onClick={() => picker.current?.click()}>Carregar</button>
+      <button type="button" disabled={busy} onClick={() => void save()}>
+        Salvar
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => picker.current?.click()}
+      >
+        Carregar
+      </button>
       <input
         ref={picker}
         type="file"

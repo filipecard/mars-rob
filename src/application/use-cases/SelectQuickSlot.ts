@@ -8,8 +8,13 @@ export class SelectQuickSlot {
     const simulation = await this.simulations.get();
     if (!simulation.fleet.ids.includes(id)) return false;
     const robot = simulation.fleet.robot(id);
-    if (item === undefined || item === null) return robot.selectQuickSlot(slot, item);
-    if (typeof item !== 'string' || (item !== 'axe' && item !== 'pickaxe' && !isItemKind(item))) return false;
+    if (item === undefined || item === null)
+      return robot.selectQuickSlot(slot, item);
+    if (
+      typeof item !== 'string' ||
+      (item !== 'axe' && item !== 'pickaxe' && !isItemKind(item))
+    )
+      return false;
     return robot.selectQuickSlot(slot, item);
   }
 }

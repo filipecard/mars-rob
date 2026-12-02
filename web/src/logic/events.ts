@@ -76,25 +76,40 @@ export function describeEvent(event: EventDTO): {
     case 'collected':
       return { text: `coletou ${itemName(event.item)}`, tone: 'info' };
     case 'discarded':
-      return { text: `descartou ${String(event.count)} ${itemName(event.item)}`, tone: 'info' };
+      return {
+        text: `descartou ${String(event.count)} ${itemName(event.item)}`,
+        tone: 'info',
+      };
     case 'inventoryCleared':
-      return { text: `esvaziou a carga (${String(event.count)} itens descartados)`, tone: 'info' };
+      return {
+        text: `esvaziou a carga (${String(event.count)} itens descartados)`,
+        tone: 'info',
+      };
     case 'unloaded':
       return {
         text: `descarregou ${String(event.count)} itens na base`,
         tone: 'info',
       };
     case 'warehouseDiscarded':
-      return { text: `descartou ${String(event.count)} ${itemName(event.item)} do armazém`, tone: 'info' };
+      return {
+        text: `descartou ${String(event.count)} ${itemName(event.item)} do armazém`,
+        tone: 'info',
+      };
     case 'withdrawn':
-      return { text: `retirou ${String(event.count)} ${itemName(event.item)} do armazem para o inventario`, tone: 'info' };
+      return {
+        text: `retirou ${String(event.count)} ${itemName(event.item)} do armazem para o inventario`,
+        tone: 'info',
+      };
     case 'mined':
       return {
         text: `minerou ${itemName(event.item)} em ${at(event.at)}${event.depleted ? ' · jazida esgotada' : ''}${event.dropped ? ' · minério no chão sob o robô' : ''}`,
         tone: 'info',
       };
     case 'rockMined':
-      return { text: `quebrou a rocha em ${at(event.at)} e ${event.dropped ? 'deixou a pedra no chão sob o robô' : 'guardou a pedra na carga'}`, tone: 'info' };
+      return {
+        text: `quebrou a rocha em ${at(event.at)} e ${event.dropped ? 'deixou a pedra no chão sob o robô' : 'guardou a pedra na carga'}`,
+        tone: 'info',
+      };
     case 'chopped': {
       const wood = itemName(event.wood ?? 'log');
       const dropped = event.dropped ?? 0;
@@ -102,8 +117,13 @@ export function describeEvent(event: EventDTO): {
       const result = [
         stored > 0 && `guardou ${String(stored)} × ${wood} na carga`,
         dropped > 0 && `deixou ${String(dropped)} × ${wood} no chão`,
-      ].filter(Boolean).join(' e ');
-      return { text: `cortou a árvore em ${at(event.at)} e ${result}`, tone: 'info' };
+      ]
+        .filter(Boolean)
+        .join(' e ');
+      return {
+        text: `cortou a árvore em ${at(event.at)} e ${result}`,
+        tone: 'info',
+      };
     }
     case 'upgraded':
       return {
