@@ -11,6 +11,7 @@ import { ScriptEditor } from './ScriptEditor.js';
 
 interface Props {
   robot: RobotStatusDTO;
+  materialNames: Readonly<Partial<Record<string, string>>> | undefined;
   outputs: { tick: number; robot: number; text: string }[];
   api: ApiClient;
   baseMenu: ReactNode;
@@ -24,7 +25,7 @@ const PROGRAM_LABELS = {
   script: 'Rodando script',
 } as const;
 
-export function RobotPanel({ robot, outputs, api, baseMenu, runtimeError, onClearError, onClearOutputs }: Props) {
+export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runtimeError, onClearError, onClearOutputs }: Props) {
   const [source, setSource] = useState(() =>
     loadSavedScript(localStorage, robot.id),
   );
@@ -78,7 +79,7 @@ export function RobotPanel({ robot, outputs, api, baseMenu, runtimeError, onClea
           <button type="button" aria-pressed={planning} onClick={() => { setPlanning(!planning); setRouteMessage(''); }}>{planning ? 'Cancelar rota' : 'Planejar rota'}</button>
           <MapGrid
             map={map}
-            overlay={baseMenu}
+            overlay={<>{baseMenu}<QuickInventory robot={robot} api={api} materialNames={materialNames} /></>}
             onCellClick={(x, y) => {
               if (planning) {
                 const commands = routeCommands(map, { x, y });
@@ -123,7 +124,6 @@ export function RobotPanel({ robot, outputs, api, baseMenu, runtimeError, onClea
             <p>
               Compartimento: {robot.cargo.used}/{robot.cargo.capacity} espaços
             </p>
-            <UpgradePanel robot={robot} api={api} />
           </section>
         </section>
         <section className="robot-script-panel" aria-label="Editor do script">
@@ -180,79 +180,75 @@ export function RobotPanel({ robot, outputs, api, baseMenu, runtimeError, onClea
   );
 }
 
-const UPGRADE_NAMES: Record<string, string> = {
-  pickaxe: 'Picareta',
-  axe: 'Machado',
-  battery: 'Bateria +50',
-  cargo: 'Compartimento +5',
-  vision: 'Visão 5×5',
-  warehouse: 'Armazem +10',
+const QUICK_ITEM_NAMES: Record<string, string> = {
+  axe: 'machado',
+  pickaxe: 'picareta',
+  branch: 'galhos',
+  stone: 'pedras',
+  log: 'troncos',
+  hardwood: 'madeira nobre',
+  ancientWood: 'madeira ancestral',
+  copper: 'cobre',
+  iron: 'ferros',
+  gold: 'ouro',
+  diamond: 'diamantes',
+  wheatSeed: 'sementes de trigo',
+  wheat: 'trigo',
+  beanSeed: 'sementes de feijão',
+  bean: 'feijão',
+  water: 'água',
+  hoe: 'enxada',
+  oxygenCylinder: 'cilindro pequeno (15 un.)',
+  largeOxygenCylinder: 'cilindro grande (30 un.)',
+  extraLargeOxygenCylinder: 'cilindro extragrande (60 un.)',
+  pump: 'bomba',
+  pipe: 'tubos',
+  workbench: 'estação de trabalho',
 };
 
-function UpgradePanel({
-  robot,
-  api,
-}: {
-  robot: RobotStatusDTO;
-  api: ApiClient;
-}) {
+function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'api' | 'materialNames'>) {
   const [message, setMessage] = useState('');
+  const quick = robot.quick;
+  if (!quick) return null;
+  const itemName = (item: string): string => materialNames?.[item] ?? QUICK_ITEM_NAMES[item] ?? item;
+  const choose = (slot: number, item?: string | null): void => {
+    setMessage('');
+    void api.selectQuickSlot(robot.id, slot, item).catch(() => {
+      setMessage('O espaço ou o item não está disponível.');
+    });
+  };
   return (
-    <div className="upgrade-panel">
-      <strong>
-        Melhorias {robot.atBase ? '(na base)' : '(disponíveis na base)'}
-      </strong>
-      <ul>
-        {robot.upgrades.map((offer) => (
-          <li key={offer.upgrade}>
-            <span>
-              {UPGRADE_NAMES[offer.upgrade] ?? offer.upgrade} · nível{' '}
-              {offer.level}/{offer.maxLevel}
-            </span>
-            {offer.cost !== null && (
-              <small> Custo: {formatItems(offer.cost)}</small>
-            )}
-            <button
-              type="button"
-              disabled={!offer.available}
-              onClick={() => {
-                void api
-                  .upgradeRobot(robot.id, offer.upgrade)
-                  .then((result) => {
-                    setMessage(
-                      result.ok
-                        ? 'Melhoria comprada.'
-                        : 'Não foi possível comprar a melhoria.',
-                    );
-                  });
-              }}
-            >
-              Comprar
-            </button>
-          </li>
+    <div className="quick-inventory" aria-label="Inventário rápido">
+      <p>Na mão: <strong>{quick.held === null ? 'vazia' : itemName(quick.held)}</strong></p>
+      <div className="quick-slots">
+        {quick.slots.map((item, slot) => (
+          <button
+            key={slot}
+            type="button"
+            aria-pressed={slot === quick.selected}
+            aria-label={`Atalho ${slot + 1}: ${item === null ? 'vazio' : itemName(item)}`}
+            title={item === null ? `Atalho ${slot + 1} vazio` : itemName(item)}
+            onClick={() => choose(slot)}
+          >
+            <span>{slot + 1}</span>
+            <small>{item === null ? 'Vazio' : itemName(item)}</small>
+          </button>
         ))}
-      </ul>
-      {message !== '' && <span role="status">{message}</span>}
+      </div>
+      <label>
+        Item do atalho {quick.selected + 1}
+        <select value={quick.slots[quick.selected] ?? ''} onChange={(event) => choose(quick.selected, event.target.value || null)}>
+          <option value="">Vazio</option>
+          {quick.available.map((item) => <option key={item} value={item}>{itemName(item)}</option>)}
+          {quick.slots[quick.selected] != null && !quick.available.includes(quick.slots[quick.selected]!) && (
+            <option value={quick.slots[quick.selected]!}>{itemName(quick.slots[quick.selected]!)} (indisponível)</option>
+          )}
+        </select>
+      </label>
+      {robot.oxygen !== undefined && <p>Oxigênio disponível em cilindros abertos: {robot.oxygen} un.</p>}
+      {message && <p role="status">{message}</p>}
     </div>
   );
-}
-
-function formatItems(items: Record<string, number>): string {
-  const names: Record<string, string> = {
-    branch: 'galhos',
-    stone: 'pedras',
-    log: 'troncos',
-    hardwood: 'madeira nobre',
-    ancientWood: 'madeira ancestral',
-    copper: 'cobre',
-    iron: 'ferros',
-    gold: 'ouro',
-    diamond: 'diamantes',
-  };
-  const list = Object.entries(items)
-    .filter(([, count]) => count > 0)
-    .map(([kind, count]) => `${String(count)} ${names[kind] ?? kind}`);
-  return list.length === 0 ? 'vazio' : list.join(', ');
 }
 
 // RN20: apagar o mapa pede confirmação no próprio botão (sem janela do navegador).

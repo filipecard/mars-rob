@@ -7,11 +7,27 @@ import {
   type MapCell,
 } from '../logic/mapCells.js';
 
+const ITEM_SYMBOLS: Readonly<Record<string, string>> = {
+  branch: ',', stone: 'o', log: '=', hardwood: 'H', ancientWood: 'A',
+  copper: 'c', iron: '%', gold: 'G', diamond: 'D', wheatSeed: 's', beanSeed: 'f',
+  wheat: 't', bean: 'F', water: 'a', hoe: 'h', oxygenCylinder: 'O', pump: 'P', pipe: '+', workbench: 'W',
+};
+
+const PILE_SYMBOL = '▤';
+
 function label(cell: MapCell): string {
   if (cell.kind === 'self' && cell.orientation !== null) {
     return ORIENTATION_ARROWS[cell.orientation];
   }
   if (cell.kind === 'other') return String(cell.robotId);
+  if (cell.isBase) return 'B';
+  if (cell.item !== null) return ITEM_SYMBOLS[cell.item] ?? '?';
+  if (cell.ground === 'river') return '≈';
+  if (cell.ground === 'oxygen') return 'O';
+  if (cell.ground === 'bridge') return '=';
+  if (cell.ground === 'pump') return 'P';
+  if (cell.ground === 'pipe') return '+';
+  if (cell.ground === 'workbench') return 'W';
   if (cell.kind === 'obstacle') {
     return cell.ground === 'tree' ? 'T' : cell.ground === 'ore' ? '$' : 'R';
   }
@@ -38,9 +54,16 @@ const MAP_DETAILS = [
   { classes: 'cell-other', symbol: '2', text: 'Outro robô; o número é o ID' },
   { classes: 'cell-seen ground-sand', symbol: '~', text: 'Areia: cada passo custa 2 de bateria' },
   { classes: 'cell-seen ground-ice', symbol: '_', text: 'Gelo: passos não gastam bateria' },
+  { classes: 'cell-seen ground-river', symbol: '≈', text: 'Rio: requer uma ponte para atravessar' },
+  { classes: 'cell-seen ground-oxygen', symbol: 'O', text: 'Parede de oxigênio: fecha o contorno' },
+  { classes: 'cell-seen cell-oxygenated', symbol: '·', text: 'Interior com oxigênio' },
+  { classes: 'cell-visited', symbol: 's', text: 'Semente de trigo' },
+  { classes: 'cell-visited', symbol: 'f', text: 'Semente de feijão' },
+  { classes: 'cell-seen ground-workbench', symbol: 'W', text: 'Estação de trabalho. Fabrique sobre ela com materiais da carga.' },
   { classes: 'cell-visited cell-item-branch', symbol: ',', text: 'Galho no chão' },
   { classes: 'cell-visited cell-item-stone', symbol: 'o', text: 'Pedra no chão' },
   { classes: 'cell-visited cell-item-log', symbol: '=', text: 'Tronco no chão' },
+  { classes: 'cell-visited', symbol: PILE_SYMBOL, text: 'Pilha de itens no chão' },
   { classes: 'cell-visited cell-item-log', symbol: 'H', text: 'Madeira nobre no chão' },
   { classes: 'cell-visited cell-item-log', symbol: 'A', text: 'Madeira ancestral no chão' },
   { classes: 'cell-visited cell-item-iron', symbol: 'c', text: 'Cobre no chão' },
@@ -223,36 +246,15 @@ export const MapGrid = memo(function MapGrid({
                 <button
                   key={`${String(cell.x)},${String(cell.y)}`}
                   type="button"
-                  className={`cell cell-${cell.kind} ground-${cell.ground}${cell.isBase ? ' cell-base' : ''}${cell.item === null ? '' : ` cell-item-${cell.item}`}`}
-                  title={`(${String(cell.x)}, ${String(cell.y)})${cell.item === null ? '' : ` · ${cell.item}`}${cell.isBase ? ' · base' : ''}`}
-                  aria-label={`Casa (${String(cell.x)}, ${String(cell.y)})${cell.item === null ? '' : `, item ${cell.item}`}${cell.isBase ? ', base' : ''}`}
+                  className={`cell cell-${cell.kind} ground-${cell.ground}${cell.oxygen ? ' cell-oxygenated' : ''}${cell.isBase ? ' cell-base' : ''}${cell.item === null ? '' : ` cell-item-${cell.item}`}`}
+                  title={`(${String(cell.x)}, ${String(cell.y)})${cell.items ? ` · Pilha: ${cell.items.join(', ')}` : cell.item === null ? '' : ` · ${cell.item}`}${cell.isBase ? ' · base' : ''}${cell.oxygen ? ' · com oxigênio' : ''}`}
+                  aria-label={`Casa (${String(cell.x)}, ${String(cell.y)})${cell.items ? `, pilha: ${cell.items.join(', ')}` : cell.item === null ? '' : `, item ${cell.item}`}${cell.isBase ? ', base' : ''}${cell.oxygen ? ', com oxigênio' : ''}`}
                   onClick={(event) => {
                     if (event.ctrlKey) onCellClick?.(cell.x, cell.y);
                   }}
                 >
-                  {cell.isBase && cell.kind !== 'self' && cell.kind !== 'other'
-                    ? 'B'
-                    : cell.item !== null &&
-                        cell.kind !== 'self' &&
-                        cell.kind !== 'other'
-                      ? cell.item === 'branch'
-                        ? ','
-                        : cell.item === 'stone'
-                          ? 'o'
-                          : cell.item === 'log'
-                            ? '='
-                        : cell.item === 'hardwood'
-                          ? 'H'
-                          : cell.item === 'ancientWood'
-                            ? 'A'
-                            : cell.item === 'copper'
-                              ? 'c'
-                              : cell.item === 'gold'
-                                ? 'G'
-                                : cell.item === 'diamond'
-                                  ? 'D'
-                                  : '%'
-                      : label(cell)}
+                  {label(cell)}
+                  {cell.items && <span className="cell-pile-marker" aria-hidden="true">{PILE_SYMBOL}</span>}
                   {cell.isBase && (cell.kind === 'self' || cell.kind === 'other') && (
                     <span className="cell-base-marker" aria-hidden="true">B</span>
                   )}

@@ -8,7 +8,7 @@ import {
 } from './Upgrade.js';
 import type { World } from './World.js';
 
-export type UpgradeFailure = 'notAtBase' | 'maxLevel' | 'missing';
+export type UpgradeFailure = 'notAtBase' | 'maxLevel' | 'missing' | 'craftRequired';
 
 export type UpgradeCheck =
   | { ok: true; level: number; cost: ItemCounts }
@@ -30,6 +30,9 @@ export function checkUpgrade(
     return { ok: false, reason: 'notAtBase', missing: null };
   }
   const level = upgradeLevels(world, robot)[kind] + 1;
+  if (level === 1 && (kind === 'axe' || kind === 'pickaxe')) {
+    return { ok: false, reason: 'craftRequired', missing: null };
+  }
   if (level > UPGRADES[kind].maxLevel) {
     return { ok: false, reason: 'maxLevel', missing: null };
   }

@@ -11,6 +11,7 @@ import type { SimulationController } from './SimulationController.js';
 
 export const WEBSOCKET_PATH = '/ws';
 const MAX_BODY_BYTES = 100_000;
+const MAX_SAVE_BYTES = 64 * 1024 * 1024;
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -101,7 +102,8 @@ async function route(
   if (url.pathname.startsWith('/api/')) {
     let body: unknown;
     try {
-      body = await readJson(request);
+      const importing = method === 'POST' && url.pathname === '/api/save-file';
+      body = await readJson(request, importing ? MAX_SAVE_BYTES : MAX_BODY_BYTES);
     } catch {
       send(response, 400, { error: 'O corpo deve ser um JSON válido' });
       return;
@@ -128,13 +130,13 @@ function send(response: ServerResponse, status: number, body: unknown): void {
   response.end(JSON.stringify(body));
 }
 
-async function readJson(request: IncomingMessage): Promise<unknown> {
+async function readJson(request: IncomingMessage, maxBytes: number): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     const buffer = chunk as Buffer;
     size += buffer.length;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       throw new RangeError('Corpo grande demais');
     }
     chunks.push(buffer);

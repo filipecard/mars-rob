@@ -4,8 +4,6 @@ import type {
   LoadScriptResult,
   OrderResult,
   StopProgramResult,
-  SaveResult,
-  LoadResult,
   UpgradeResult,
 } from './types.js';
 
@@ -42,6 +40,10 @@ export class ApiClient {
     return this.#request('POST', `/api/robots/${String(robotId)}/stop`);
   }
 
+  selectQuickSlot(robotId: number, slot: number, item?: string | null): Promise<{ ok: true }> {
+    return this.#request('POST', `/api/robots/${String(robotId)}/quick-slot`, { slot, item });
+  }
+
   // RN20
   forgetMap(robotId: number): Promise<ForgetMapResult> {
     return this.#request('POST', `/api/robots/${String(robotId)}/forget`);
@@ -53,16 +55,21 @@ export class ApiClient {
     });
   }
 
-  listSaves(): Promise<string[]> {
-    return this.#request('GET', '/api/saves');
+  async exportSave(): Promise<Blob> {
+    const response = await this.#fetch('/api/save-file', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível salvar o mundo.');
+    return response.blob();
   }
 
-  saveGame(name: string): Promise<SaveResult> {
-    return this.#request('POST', '/api/save', { name });
-  }
-
-  loadGame(name: string): Promise<LoadResult> {
-    return this.#request('POST', '/api/load', { name });
+  async importSave(file: File): Promise<boolean> {
+    const response = await this.#fetch('/api/save-file', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: file,
+    });
+    if (response.status === 400) return false;
+    if (!response.ok) throw new Error('Não foi possível carregar o mundo.');
+    return true;
   }
 
   play(): Promise<ClockDTO> {

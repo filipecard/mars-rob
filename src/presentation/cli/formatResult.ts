@@ -88,11 +88,19 @@ export function formatEvent(event: EventDTO): string | null {
     case 'withdrawn':
       return `${name} retirou ${String(event.count)} ${ITEM_NAMES[event.item].many} do armazem para o compartimento`;
     case 'mined':
-      return `${name} minerou ${ITEM_NAMES[event.item].one} em ${formatPosition(event.at)}${event.depleted ? ' (a jazida acabou)' : ''}`;
+      return `${name} minerou ${ITEM_NAMES[event.item].one} em ${formatPosition(event.at)}${event.depleted ? ' (a jazida acabou)' : ''}${event.dropped ? ' e deixou o minério no chão sob o robô' : ''}`;
     case 'rockMined':
-      return `${name} quebrou a rocha em ${formatPosition(event.at)}; deixou uma pedra para coletar`;
-    case 'chopped':
-      return `${name} cortou a árvore em ${formatPosition(event.at)} e deixou ${String(event.logs)} ${event.logs === 1 ? 'tronco' : 'troncos'}`;
+      return `${name} quebrou a rocha em ${formatPosition(event.at)} e ${event.dropped ? 'deixou a pedra no chão sob o robô' : 'guardou a pedra na carga'}`;
+    case 'chopped': {
+      const wood = event.wood ?? 'log';
+      const dropped = event.dropped ?? 0;
+      const stored = event.logs - dropped;
+      const result = [
+        stored > 0 && `guardou ${itemList({ [wood]: stored })} na carga`,
+        dropped > 0 && `deixou ${itemList({ [wood]: dropped })} no chão`,
+      ].filter(Boolean).join(' e ');
+      return `${name} cortou a árvore em ${formatPosition(event.at)} e ${result}`;
+    }
     case 'upgraded':
       return `${name}: ${UPGRADE_NAMES[event.upgrade]} no nível ${String(event.level)}`;
     case 'failed':

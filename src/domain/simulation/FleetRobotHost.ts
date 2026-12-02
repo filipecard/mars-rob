@@ -15,6 +15,7 @@ import { step, type Direction } from '../value-objects/Direction.js';
 import { toAbsolute, type Orientation } from '../value-objects/Orientation.js';
 import { Position } from '../value-objects/Position.js';
 import type { ItemKind } from '../world/Item.js';
+import { RECIPES } from '../world/Colony.js';
 import { checkUpgrade, upgradeLevels } from '../world/purchaseUpgrade.js';
 import {
   isBlockingGround,
@@ -108,9 +109,11 @@ export class FleetRobotHost implements RobotHost {
       visited: robot.hasVisited(position),
       unknownAround: type === 'edge' ? 0 : this.#unknownAround(position),
       item: seen?.item ?? null,
+      ...(seen?.items ? { items: seen.items } : {}),
+      ground: seen?.ground ?? null,
       obstacle:
         seen !== null && isBlockingGround(seen.ground)
-          ? (seen.ground as 'rock' | 'tree' | 'ore')
+          ? (seen.ground as NonNullable<CellInfo['obstacle']>)
           : null,
       isBase: seen?.ground === 'base',
     });
@@ -192,8 +195,10 @@ export class FleetRobotHost implements RobotHost {
     const robot = this.#robot;
     const found = this.#search(
       (cell) => {
-        const item = robot.memoryOf(cell)?.item ?? null;
-        return item !== null && (kind === null || item === kind);
+        const seen = robot.canSee(cell) ? this.#world.describe(cell) : robot.memoryOf(cell);
+        return kind === null
+          ? seen?.item != null
+          : seen?.item === kind || (seen?.items?.includes(kind) ?? false);
       },
       () => false,
     );
@@ -307,6 +312,14 @@ export class FleetRobotHost implements RobotHost {
 
   canUpgrade(kind: UpgradeKind): boolean {
     return checkUpgrade(this.#world, this.#robot, kind).ok;
+  }
+
+  recipes(material: ItemKind) {
+    return RECIPES.filter((recipe) => this.#world.knowsRecipe(recipe) && recipe.ingredients[material] !== undefined);
+  }
+
+  heldItem() {
+    return this.#robot.heldItem;
   }
 
   print(text: string): void {

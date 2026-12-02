@@ -10,7 +10,7 @@ export interface ListValue {
 }
 
 // Objetos nativos, só de leitura: casa, posição, o próprio robô (self) e o armazém
-export type RecordType = 'cell' | 'position' | 'robot' | 'storage';
+export type RecordType = 'cell' | 'position' | 'robot' | 'storage' | 'recipe' | 'ingredients';
 
 export interface RecordValue {
   kind: 'record';
@@ -218,7 +218,7 @@ function nestedText(value: Value): string {
 }
 
 function recordText({ type, fields }: RecordValue): string {
-  if (type === 'storage') {
+  if (type === 'storage' || type === 'recipe' || type === 'ingredients') {
     const parts = [...fields].map(
       ([name, value]) => `${name}: ${toText(value)}`,
     );

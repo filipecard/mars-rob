@@ -12,7 +12,9 @@ export interface MapCell {
   robotId: number | null;
   orientation: OrientationDTO | null;
   item: string | null;
+  items?: readonly string[];
   ground: string;
+  oxygen?: true;
   isBase: boolean;
 }
 
@@ -34,6 +36,7 @@ export function mapRows(map: MapDTO): MapCell[][] {
 
   function cellAt(x: number, y: number): MapCell {
     const { robot } = map;
+    const cell = known.get(key(x, y));
     if (robot.x === x && robot.y === y) {
       return {
         x,
@@ -41,7 +44,8 @@ export function mapRows(map: MapDTO): MapCell[][] {
         kind: 'self',
         robotId: robot.id,
         orientation: robot.orientation,
-        item: null,
+        item: cell?.item ?? null,
+        ...(cell?.items ? { items: cell.items } : {}),
         ground: 'free',
         isBase: x === map.base.x && y === map.base.y,
       };
@@ -54,12 +58,12 @@ export function mapRows(map: MapDTO): MapCell[][] {
         kind: 'other',
         robotId: other.id,
         orientation: other.orientation,
-        item: null,
+        item: cell?.item ?? null,
+        ...(cell?.items ? { items: cell.items } : {}),
         ground: 'free',
         isBase: x === map.base.x && y === map.base.y,
       };
     }
-    const cell = known.get(key(x, y));
     const kind: CellKind =
       cell === undefined
         ? 'unknown'
@@ -75,7 +79,9 @@ export function mapRows(map: MapDTO): MapCell[][] {
       robotId: null,
       orientation: null,
       item: cell?.item ?? null,
+      ...(cell?.items ? { items: cell.items } : {}),
       ground: cell?.ground ?? 'free',
+      ...(cell?.oxygen ? { oxygen: true } : {}),
       isBase: x === map.base.x && y === map.base.y,
     };
   }

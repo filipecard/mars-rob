@@ -10,6 +10,7 @@ import type {
   SaveGame,
 } from '../../application/use-cases/SaveGame.js';
 import type { StopProgram } from '../../application/use-cases/StopProgram.js';
+import type { SelectQuickSlot } from '../../application/use-cases/SelectQuickSlot.js';
 import type { UpgradeRobot } from '../../application/use-cases/UpgradeRobot.js';
 import { Clock, type ClockDTO, type Timers } from './Clock.js';
 
@@ -17,6 +18,7 @@ export interface HttpUseCases {
   executeOrders: ExecuteOrders;
   describeSimulation: DescribeSimulation;
   loadScript: LoadScript;
+  selectQuickSlot: SelectQuickSlot;
   advanceClock: AdvanceClock;
   stopProgram: StopProgram;
   forgetMap: ForgetMap;
@@ -48,7 +50,7 @@ export interface ApiResponse {
 
 type Listener = (update: UpdateMessage) => void;
 
-const ROBOT_ROUTE = /^\/api\/robots\/([1-9]\d*)\/(script|stop|forget|upgrade)$/;
+const ROBOT_ROUTE = /^\/api\/robots\/([1-9]\d*)\/(script|stop|forget|upgrade|quick-slot)$/;
 
 const error = (status: number, message: string): ApiResponse => ({
   status,
@@ -97,6 +99,15 @@ export class SimulationController {
         return NOT_FOUND;
       }
       switch (action) {
+        case 'quick-slot': {
+          const slot = numberField(body, 'slot');
+          const item = typeof body === 'object' && body !== null && 'item' in body ? body.item : undefined;
+          if (slot === undefined || !await this.#useCases.selectQuickSlot.execute(Number(id), slot, item)) {
+            return error(400, 'Espaço ou item indisponível.');
+          }
+          await this.#notify([]);
+          return { status: 200, body: { ok: true } };
+        }
         case 'script':
           return this.#loadScript(Number(id), body);
         case 'stop':
@@ -136,6 +147,15 @@ export class SimulationController {
         return this.#save(body);
       case 'POST /api/load':
         return this.#load(body);
+      case 'GET /api/save-file':
+        return { status: 200, body: await this.#useCases.saveGame.exportSnapshot() };
+      case 'POST /api/save-file': {
+        const result = await this.#useCases.loadGame.importSnapshot(body);
+        if (!result.ok) return { status: 400, body: result };
+        this.clock.pause();
+        await this.#notify([]);
+        return { status: 200, body: result };
+      }
       default:
         return NOT_FOUND;
     }

@@ -1,12 +1,19 @@
 import {
   ITEM_KINDS,
-  ITEM_SIZES,
+  ITEM_STACK_LIMITS,
   noItems,
   type ItemCounts,
   type ItemKind,
 } from './Item.js';
 
-// RN25: itens guardados, limitados pelo espaço (cada item ocupa ITEM_SIZES[tipo])
+// Os itens um a um, na ordem de ITEM_KINDS.
+export function listItems(counts: ItemCounts): ItemKind[] {
+  return ITEM_KINDS.flatMap((kind) =>
+    Array.from({ length: counts[kind] }, () => kind),
+  );
+}
+
+// Cada tipo de item ocupa tantos espaços quanto precisar de pilhas.
 export class Inventory {
   #capacity: number;
   readonly #counts: ItemCounts;
@@ -28,7 +35,7 @@ export class Inventory {
 
   get used(): number {
     return ITEM_KINDS.reduce(
-      (total, kind) => total + this.#counts[kind] * ITEM_SIZES[kind],
+      (total, kind) => total + this.#slots(kind, this.#counts[kind]),
       0,
     );
   }
@@ -45,20 +52,27 @@ export class Inventory {
     return this.#counts[kind];
   }
 
-  // Os itens um a um, na ordem de ITEM_KINDS
   list(): ItemKind[] {
-    return ITEM_KINDS.flatMap((kind) =>
-      Array.from({ length: this.#counts[kind] }, () => kind),
-    );
+    return listItems(this.#counts);
   }
 
   fits(kind: ItemKind): boolean {
-    return this.used + ITEM_SIZES[kind] <= this.#capacity;
+    return this.fitsCount(kind, 1);
   }
 
   fitsCount(kind: ItemKind, count: number): boolean {
     return Number.isInteger(count) && count >= 0 &&
-      this.used + ITEM_SIZES[kind] * count <= this.#capacity;
+      this.used - this.#slots(kind, this.#counts[kind]) +
+        this.#slots(kind, this.#counts[kind] + count) <= this.#capacity;
+  }
+
+  fitsItems(items: Partial<ItemCounts>): boolean {
+    return ITEM_KINDS.reduce((total, kind) =>
+      total + this.#slots(kind, this.#counts[kind] + (items[kind] ?? 0)), 0) <= this.#capacity;
+  }
+
+  #slots(kind: ItemKind, count: number): number {
+    return Math.ceil(count / ITEM_STACK_LIMITS[kind]);
   }
 
   add(kind: ItemKind): boolean {
@@ -103,14 +117,11 @@ export class Inventory {
     return removed;
   }
 
-  // Passa para `other` tudo o que couber, dos itens maiores para os menores.
+  // Passa para `other` tudo o que couber.
   // Devolve quantos itens passaram.
   transferTo(other: Inventory): number {
     let moved = 0;
-    const bySize = [...ITEM_KINDS].sort(
-      (a, b) => ITEM_SIZES[b] - ITEM_SIZES[a],
-    );
-    for (const kind of bySize) {
+    for (const kind of ITEM_KINDS) {
       while (this.#counts[kind] > 0 && other.add(kind)) {
         this.#counts[kind]--;
         moved++;

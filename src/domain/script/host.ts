@@ -1,4 +1,6 @@
-import type { ItemCounts, ItemKind } from '../world/Item.js';
+import type { HeldItem, ItemCounts, ItemKind } from '../world/Item.js';
+import type { ColonyAction, Recipe, Seed } from '../world/Colony.js';
+import type { Ground } from '../world/Terrain.js';
 import type { UpgradeKind, UpgradeLevels } from '../world/Upgrade.js';
 
 // O que o script pode pedir ao mundo. O interpretador não conhece a malha nem a frota:
@@ -6,6 +8,12 @@ import type { UpgradeKind, UpgradeLevels } from '../world/Upgrade.js';
 
 // Ações: cada uma gasta 1 tick. O resultado (true/false) volta para o script.
 export type Action =
+  | { kind: 'collect'; item?: ItemKind | number }
+  | { kind: 'hold'; item: HeldItem | number }
+  | { kind: ColonyAction }
+  | { kind: 'craft'; product: Recipe['product'] }
+  | { kind: 'research'; item: ItemKind }
+  | { kind: 'plant'; seed: Seed }
   | {
       kind:
         | 'forward'
@@ -18,7 +26,6 @@ export type Action =
         // RN24: carrega na base
         | 'recharge'
         // RN25: pega o item da casa / descarrega no armazém
-        | 'collect'
         | 'discardAll'
         | 'unload'
         // RN27: minera a jazida da frente
@@ -28,9 +35,9 @@ export type Action =
     }
   // RN28
   | { kind: 'upgrade'; upgrade: UpgradeKind }
-  | { kind: 'discard'; item: ItemKind; count: number }
-  | { kind: 'discardWarehouse'; item: ItemKind; count: number }
-  | { kind: 'withdraw'; item: ItemKind; count: number }
+  | { kind: 'discard'; item: ItemKind | number; count: number }
+  | { kind: 'discardWarehouse'; item: ItemKind | number; count: number }
+  | { kind: 'withdraw'; item: ItemKind | number; count: number }
   | { kind: 'shareMap'; to: number }
   // RN20: apaga o mapa do próprio robô
   | { kind: 'forgetMap' };
@@ -52,8 +59,10 @@ export interface CellInfo {
   unknownAround: number;
   // RN25: o item no chão, se houver
   item: ItemKind | null;
+  items?: readonly ItemKind[];
   // O que bloqueia a casa: rocha, árvore ou jazida (null se não bloqueia)
-  obstacle: 'rock' | 'tree' | 'ore' | null;
+  obstacle: 'rock' | 'tree' | 'ore' | 'river' | null;
+  ground?: Ground | null;
   // RN23
   isBase: boolean;
 }
@@ -114,5 +123,7 @@ export interface RobotHost {
   warehouse(): StorageInfo;
   // RN28
   canUpgrade(kind: UpgradeKind): boolean;
+  recipes?(material: ItemKind): readonly Recipe[];
+  heldItem?(): HeldItem | null;
   print(text: string): void;
 }

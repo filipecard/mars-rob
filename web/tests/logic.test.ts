@@ -68,6 +68,18 @@ describe('mapRows — RN12', () => {
     });
   });
 
+  it('mantém a pilha de itens visível nos dados da casa ocupada pelo robô', () => {
+    const items = ['branch', 'log'] as const;
+    const rows = mapRows({
+      ...map,
+      explored: map.explored.map((cell) =>
+        cell.x === 0 && cell.y === 0 ? { ...cell, item: 'branch', items } : cell,
+      ),
+    });
+
+    expect(rows[1]?.[1]).toMatchObject({ kind: 'self', isBase: true, items });
+  });
+
   it('exploration conta as casas conhecidas', () => {
     expect(exploration(map)).toEqual({ known: 5, total: 9 });
   });

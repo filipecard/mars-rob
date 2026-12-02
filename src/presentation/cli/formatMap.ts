@@ -26,6 +26,12 @@ const GROUND_SYMBOLS: Record<GroundDTO, string> = {
   ore: '$',
   sand: '~',
   ice: '_',
+  river: '≈',
+  bridge: '=',
+  oxygen: 'O',
+  pump: 'P',
+  pipe: '+',
+  workbench: 'W',
 };
 
 // RN25: itens no chão
@@ -35,6 +41,18 @@ const ITEM_SYMBOLS: Record<ItemDTO, string> = {
   log: '=',
   hardwood: 'H',
   ancientWood: 'A',
+  wheatSeed: 's',
+  wheat: 't',
+  beanSeed: 'f',
+  bean: 'F',
+  water: 'a',
+  hoe: 'H',
+  oxygenCylinder: 'o',
+  largeOxygenCylinder: 'o',
+  extraLargeOxygenCylinder: 'o',
+  pump: 'P',
+  pipe: '+',
+  workbench: 'W',
   copper: 'c',
   iron: '%',
   gold: 'G',
@@ -44,7 +62,7 @@ const ITEM_SYMBOLS: Record<ItemDTO, string> = {
 export function formatLegend({ robot }: MapDTO): string {
   return [
     `Legenda: ^ > v < robô ${String(robot.id)} (para onde olha)   número outro robô   ${UNKNOWN_SYMBOL} desconhecido   ${FREE_SYMBOL} livre`,
-    `         B base   ${OBSTACLE_SYMBOL} rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro`,
+    `         B base   ${OBSTACLE_SYMBOL} rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro   ▤ pilha de itens`,
   ].join('\n');
 }
 
@@ -88,7 +106,8 @@ export function formatMap({
 }
 
 // O item aparece por cima do chão livre; a base continua sendo B
-function cellSymbol({ ground, item }: CellDTO): string {
+function cellSymbol({ ground, item, items }: CellDTO): string {
+  if (items && items.length > 1) return '▤';
   return ground === 'free' && item !== null
     ? ITEM_SYMBOLS[item]
     : GROUND_SYMBOLS[ground];

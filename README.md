@@ -28,6 +28,10 @@ npm run web:dev      # em outro terminal: frontend em http://localhost:5173
 Ou, numa porta só: `npm run web:build` e depois `npm run serve` (o servidor entrega o
 frontend compilado em http://localhost:3000). Outra porta: `npm run dev -- --servidor --porta 8080`.
 
+Na interface web, **Salvar** baixa o estado do mundo em um arquivo JSON com nome automático.
+**Carregar** abre o seletor para restaurar um arquivo. O mundo carregado fica pausado.
+Os scripts que estavam em execução são restaurados a partir do início.
+
 ## Configuração
 
 Tudo fica em `mars-rob.config.json` (para usar outro arquivo: `npm run dev -- --config outro.json`):

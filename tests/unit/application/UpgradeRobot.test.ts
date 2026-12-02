@@ -30,17 +30,19 @@ describe('UpgradeRobot', () => {
   it('informa itens ausentes e aplica melhoria comprada na base', async () => {
     const { repository, world } = setup();
     const useCase = new UpgradeRobot(repository);
+    expect(await useCase.execute(1, 'pickaxe')).toMatchObject({ reason: 'craftRequired' });
+    (await repository.get()).fleet.robot(1).applyUpgrade('pickaxe');
     expect(await useCase.execute(1, 'pickaxe')).toMatchObject({
       error: 'UPGRADE_FAILED',
       reason: 'missing',
-      missing: { branch: 3, stone: 2 },
+      missing: { copper: 4, stone: 3 },
     });
-    for (let i = 0; i < 3; i++) world.warehouse.add('branch');
-    for (let i = 0; i < 2; i++) world.warehouse.add('stone');
+    for (let i = 0; i < 4; i++) world.warehouse.add('copper');
+    for (let i = 0; i < 3; i++) world.warehouse.add('stone');
     expect(await useCase.execute(1, 'pickaxe')).toEqual({
       ok: true,
       upgrade: 'pickaxe',
-      level: 1,
+      level: 2,
     });
   });
 });

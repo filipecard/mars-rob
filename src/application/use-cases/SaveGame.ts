@@ -31,13 +31,17 @@ export class SaveGame {
     this.#store = store;
   }
 
+  async exportSnapshot(): Promise<SimulationSnapshot> {
+    return (await this.#simulations.get()).snapshot();
+  }
+
   async execute(name: string): Promise<SaveResult> {
     if (!SAVE_NAME.test(name)) {
       return { ok: false, error: 'INVALID_NAME', name };
     }
-    const simulation = await this.#simulations.get();
-    await this.#store.save(name, simulation.snapshot());
-    return { ok: true, name, tick: simulation.tick };
+    const snapshot = await this.exportSnapshot();
+    await this.#store.save(name, snapshot);
+    return { ok: true, name, tick: snapshot.tick };
   }
 }
 
@@ -66,21 +70,25 @@ export class LoadGame {
     if (raw === null) {
       return { ok: false, error: 'NOT_FOUND', name };
     }
+    return { ...await this.importSnapshot(raw), name };
+  }
+
+  async importSnapshot(raw: unknown): Promise<{ ok: true; tick: number } | { ok: false; error: 'INVALID_SAVE' }> {
     let simulation: Simulation;
     try {
       const snapshot = raw as SimulationSnapshot;
-      if ((snapshot as { version?: unknown }).version !== 1) {
-        return { ok: false, error: 'INVALID_SAVE', name };
+      if (snapshot.version !== 1 || !Number.isSafeInteger(snapshot.tick) || snapshot.tick < 0) {
+        return { ok: false, error: 'INVALID_SAVE' };
       }
       // O mundo volta a sortear a partir de semente + tick: carregar o mesmo jogo
       // duas vezes dá o mesmo resultado
       const seed = ((snapshot.seed ?? 0) + snapshot.tick) >>> 0;
       simulation = Simulation.restore(snapshot, this.#randomFor(seed));
     } catch {
-      return { ok: false, error: 'INVALID_SAVE', name };
+      return { ok: false, error: 'INVALID_SAVE' };
     }
     await this.#simulations.save(simulation);
-    return { ok: true, name, tick: simulation.tick };
+    return { ok: true, tick: simulation.tick };
   }
 }
 

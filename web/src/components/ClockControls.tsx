@@ -2,18 +2,14 @@ import type { ApiClient } from '../api/client.js';
 import type { ClockDTO } from '../api/types.js';
 
 interface Props {
-  tick: number;
   clock: ClockDTO;
   api: ApiClient;
 }
 
 // RN17: tocar, pausar, avançar 1 tick e a velocidade
-export function ClockControls({ tick, clock, api }: Props) {
+export function ClockControls({ clock, api }: Props) {
   return (
     <div className="clock">
-      <p className="tick">
-        <span className="tick-number">{tick}</span> ticks
-      </p>
       <button
         type="button"
         className="primary"

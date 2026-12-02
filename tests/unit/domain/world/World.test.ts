@@ -40,15 +40,15 @@ describe('World — base e chão — RN23', () => {
     expect(w.describe(at(0, 0))).toEqual({ ground: 'base', item: null });
     expect(w.describe(at(2, 2))).toEqual({ ground: 'rock', item: null });
     expect(w.describe(at(1, 2))).toEqual({ ground: 'free', item: null });
-    expect(w.warehouse.capacity).toBe(50);
+    expect(w.warehouse.capacity).toBe(10);
   });
 
-  it('o armazém cresce 50 a cada nível — RN28', () => {
+  it('o armazém cresce 10 a cada nível — RN28', () => {
     const w = World.of(Grid.square(3));
     w.upgradeWarehouse();
 
     expect(w.warehouseLevel).toBe(1);
-    expect(w.warehouse.capacity).toBe(100);
+    expect(w.warehouse.capacity).toBe(20);
   });
 });
 
@@ -110,7 +110,7 @@ describe('World — árvores — RN26', () => {
     }
   });
 
-  it('a árvore não cai pelo tempo; só sai com uma ação explícita de corte', () => {
+  it('a árvore que cai pelo tempo deixa gravetos', () => {
     const w = world();
     w.plantTree([at(3, 3), at(3, 4)], 2);
 
@@ -120,8 +120,8 @@ describe('World — árvores — RN26', () => {
 
     expect(w.treeCount).toBe(0);
     expect(w.isBlocked(at(3, 3))).toBe(false);
-    expect(w.describe(at(3, 3))).toEqual({ ground: 'free', item: 'log' });
-    expect(w.itemAt(at(3, 4))).toBe('log');
+    expect(w.describe(at(3, 3))).toEqual({ ground: 'free', item: 'branch' });
+    expect(w.itemAt(at(3, 4))).toBe('branch');
   });
 
   it('nascem árvores novas, até o máximo', () => {
@@ -222,7 +222,7 @@ describe('World — criação e snapshot', () => {
     );
 
     expect(restored.snapshot()).toEqual(w.snapshot());
-    expect(restored.warehouse.capacity).toBe(100);
+    expect(restored.warehouse.capacity).toBe(20);
   });
 });
 
@@ -238,3 +238,41 @@ function blockedAround(w: World, center: Position): number {
   }
   return count;
 }
+describe('Colônia — contorno, irrigação e salvamento', () => {
+  it('fecha um contorno completo, conduz água pela parede e preserva a colheita ao carregar', () => {
+    const world = World.of(Grid.square(5));
+    world.startColony();
+    const plot = at(-2, 0);
+    for (const [x, y] of [[-3, -1], [-3, 0], [-3, 1], [-2, -1], [-2, 1], [-1, -1], [-1, 0]] as const) {
+      expect(world.build(at(x, y), 'oxygen')).toBe(true);
+    }
+    expect(world.hasOxygen(plot)).toBe(false);
+    expect(world.till(plot)).toBe(false);
+    expect(world.build(at(-1, 1), 'oxygen')).toBe(true);
+    expect(world.hasOxygen(plot)).toBe(true);
+    expect(world.hasOxygen(at(-1, 0))).toBe(false);
+    expect(world.hasOxygen(at(-4, 0))).toBe(false);
+    expect(world.till(plot)).toBe(true);
+    expect(world.sow(plot, 'wheatSeed')).toBe(true);
+    world.advance(() => false);
+    expect(world.plotAt(plot)?.growth).toBe(0);
+    const pump = at(0, 1);
+    world.takeItem(pump);
+    expect(world.build(pump, 'pump')).toBe(true);
+    expect(world.build(at(-1, 1), 'pipe')).toBe(true);
+    expect(world.build(at(-2, 1), 'pipe')).toBe(true);
+    expect(world.colonyProgress?.irrigation).toBe(true);
+    expect(world.isBlocked(at(1, 0))).toBe(true);
+    expect(world.build(at(1, 0), 'bridge')).toBe(true);
+    expect(world.isBlocked(at(1, 0))).toBe(false);
+    const restored = World.restore(world.snapshot(), () => 0.5);
+    expect(restored.describe(at(1, 0)).ground).toBe('bridge');
+    expect(restored.breakBridge(at(1, 0))).toBe(true);
+    expect(restored.describe(at(1, 0)).ground).toBe('river');
+    expect(restored.isBlocked(at(1, 0))).toBe(true);
+    expect(restored.build(at(1, 0), 'bridge')).toBe(true);
+    for (let i = 0; i < 6; i++) restored.advance(() => false);
+    expect(restored.harvest(plot)).toBe('wheatSeed');
+    expect(restored.colonyProgress).toMatchObject({ oxygen: 1, irrigation: true, bridge: true });
+  });
+});

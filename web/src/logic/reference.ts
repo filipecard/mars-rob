@@ -22,6 +22,25 @@ export interface Entry {
 }
 
 export const ENTRIES: readonly Entry[] = [
+  { name: 'hold', kind: 'action', signature: 'hold(itemOuAtalho)', description: 'Põe um item disponível na mão ou seleciona um atalho de 1 a 5.', params: 1 },
+  { name: 'heldItem', kind: 'sensor', signature: 'heldItem()', description: 'Informa o item na mão do robô ou null.', params: 0 },
+  { name: 'craft', kind: 'action', signature: 'craft(produto)', description: 'Fabrica na base com itens do armazém ou sobre uma estação com itens da carga.', params: 1 },
+  { name: 'buildWorkbench', kind: 'action', signature: 'buildWorkbench()', description: 'Instala na casa livre à frente uma estação fabricada na base com craft("workbench").', params: 0 },
+  { name: 'research', kind: 'action', signature: 'research(material)', description: 'Analisa uma amostra do armazém na base e libera receitas.', params: 1 },
+  { name: 'plant', kind: 'action', signature: 'plant(semente)', description: 'Planta trigo ou feijão no canteiro sob o robô.', params: 1 },
+  { name: 'recipe', kind: 'sensor', signature: 'recipe(material)', description: 'Lista as receitas descobertas que usam o material.', params: 1 },
+  { name: 'captureWater', kind: 'action', signature: 'captureWater()', description: 'Capta uma unidade de água da margem do rio.', params: 0 },
+  { name: 'buildOxygen', kind: 'action', signature: 'buildOxygen()', description: 'Usa um cilindro para criar uma parede de oxigênio na casa limpa sob o robô.', params: 0 },
+  { name: 'oxygenate', kind: 'action', signature: 'oxygenate()', description: 'Cria uma parede de oxigênio na casa limpa sob o robô e consome um cilindro.', params: 0 },
+  { name: 'till', kind: 'action', signature: 'till()', description: 'Ara o solo pressurizado sob o robô com uma enxada.', params: 0 },
+  { name: 'water', kind: 'action', signature: 'water()', description: 'Usa uma unidade de água no canteiro sob o robô.', params: 0 },
+  { name: 'harvest', kind: 'action', signature: 'harvest()', description: 'Colhe uma planta madura sob o robô e recupera sua semente.', params: 0 },
+  { name: 'buildBridge', kind: 'action', signature: 'buildBridge()', description: 'Constrói uma ponte à frente com 8 madeiras e 8 pedras da carga.', params: 0 },
+  { name: 'breakBridge', kind: 'action', signature: 'breakBridge()', description: 'Remove a ponte livre à frente e expõe o rio sob ela.', params: 0 },
+  { name: 'buildPump', kind: 'action', signature: 'buildPump()', description: 'Instala na casa à frente uma bomba adjacente ao rio.', params: 0 },
+  { name: 'layPipe', kind: 'action', signature: 'layPipe()', description: 'Instala um tubo na casa à frente.', params: 0 },
+  { name: 'ground',
+    kind: 'cellField', signature: 'cell.ground', description: 'Terreno conhecido da casa.' },
   // Ações: gastam 1 tick e devolvem true/false
   {
     name: 'forward',
@@ -113,15 +132,15 @@ export const ENTRIES: readonly Entry[] = [
   {
     name: 'collect',
     kind: 'action',
-    signature: 'collect()',
-    description: 'Pega o item da casa onde o robô está.',
-    params: 0,
+    signature: 'collect(tipoOuÍndice?)',
+    description: 'Pega uma unidade da casa atual, por tipo ou por índice a partir de 0. Sem argumento, pega o primeiro item. Precisa de espaço na carga.',
+    params: 1,
   },
   {
     name: 'discard',
     kind: 'action',
-    signature: 'discard(tipo, quantidade?)',
-    description: 'Remove do inventário a quantidade informada do item; por padrão, remove 1.',
+    signature: 'discard(tipoOuÍndice, quantidade?)',
+    description: 'Descarta itens da carga. Com índice a partir de 0, deixa a unidade de inventory() sob o robô.',
     params: 2,
   },
   {
@@ -134,15 +153,15 @@ export const ENTRIES: readonly Entry[] = [
   {
     name: 'withdraw',
     kind: 'action',
-    signature: 'withdraw(tipo, quantidade?)',
-    description: 'Na base, transfere a quantidade selecionada do armazem para a mochila, se houver espaco.',
+    signature: 'withdraw(tipoOuÍndice, quantidade?)',
+    description: 'Na base, transfere itens para a carga. Um índice a partir de 0 seleciona uma unidade de warehouseItems().',
     params: 2,
   },
   {
     name: 'discardWarehouse',
     kind: 'action',
-    signature: 'discardWarehouse(tipo, quantidade?)',
-    description: 'Na base, coloca a quantidade selecionada do armazem em casas livres no mapa.',
+    signature: 'discardWarehouse(tipoOuÍndice, quantidade?)',
+    description: 'Na base, descarta itens do armazém. Com índice a partir de 0, deixa a unidade de warehouseItems() sob o robô.',
     params: 2,
   },
   {
@@ -163,7 +182,7 @@ export const ENTRIES: readonly Entry[] = [
     name: 'chop',
     kind: 'action',
     signature: 'chop()',
-    description: 'Corta a árvore à frente com o machado; cada casa da árvore deixa um tronco no chão.',
+    description: 'Corta a árvore à frente com o machado do nível exigido. A madeira que não cabe na carga fica no chão sob o robô.',
     params: 0,
   },
   {
@@ -224,6 +243,13 @@ export const ENTRIES: readonly Entry[] = [
     signature: 'see()',
     description: 'Lista das 8 casas em volta (visão 3x3), de cima para baixo.',
     params: 0,
+  },
+  {
+    name: 'analyze',
+    kind: 'sensor',
+    signature: 'analyze() ou analyze(x, y)',
+    description: 'Lista os itens no chão da casa atual ou da casa indicada. Fora da visão, consulta o último registro no mapa.',
+    params: 2,
   },
   {
     name: 'cellAt',
@@ -310,6 +336,13 @@ export const ENTRIES: readonly Entry[] = [
     kind: 'sensor',
     signature: 'warehouse()',
     description: 'Lista os itens do armazem na Saidas e devolve o registro com used e capacity.',
+    params: 0,
+  },
+  {
+    name: 'warehouseItems',
+    kind: 'sensor',
+    signature: 'warehouseItems()',
+    description: 'Devolve uma lista com cada unidade do armazém. O primeiro item está no índice 0.',
     params: 0,
   },
   {
@@ -525,7 +558,7 @@ export const ENTRIES: readonly Entry[] = [
     name: 'item',
     kind: 'cellField',
     signature: 'casa.item',
-    description: 'Item no chão (galho, pedra, tronco, madeiras nobres ou minerais), ou null.',
+    description: 'Item no chão (graveto, pedra ou semente), ou null.',
   },
   {
     name: 'obstacle',

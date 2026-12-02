@@ -71,7 +71,8 @@ O mundo avança a cada tick do relógio (no servidor, mesmo sem programa rodando
   1. surge como muda (obstáculo de 1 casa) numa casa livre;
   2. cresce por estágios e ocupa mais casas em volta (até 3x3);
   3. enquanto vive, solta galhos nas casas livres vizinhas de tempos em tempos;
-  4. só é cortada pela ação `chop()`: libera as casas e deixa a madeira da espécie no chão.
+  4. só é cortada pela ação `chop()`: libera as casas e guarda na carga a madeira que couber.
+     O excedente fica no chão sob o robô e pode ser recolhido com `collect()`.
 - **Jazida de minério:** surge ao lado das rochas e é um obstáculo. `mine()` minera a casa da frente,
   precisa de picareta do nível adequado e pode render cobre, ferro, ouro ou diamante.
 - **Pedras:** espalhadas no começo e, às vezes, soltas quando a jazida se esgota.

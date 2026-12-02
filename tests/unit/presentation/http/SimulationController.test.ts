@@ -3,6 +3,29 @@ import type { Timers } from '../../../../src/presentation/http/Clock.js';
 import { collect, controller } from './httpFixture.js';
 
 describe('SimulationController — rotas', () => {
+  it('seleciona um dos cinco espaços rápidos e recusa itens indisponíveis', async () => {
+    const api = controller();
+    const path = '/api/robots/1/quick-slot';
+    expect(await api.handle({ method: 'POST', path, body: { slot: 4 } })).toMatchObject({ status: 200 });
+    expect(await api.handle({ method: 'POST', path, body: { slot: 1, item: 'axe' } })).toMatchObject({ status: 400 });
+    expect(await api.handle({ method: 'POST', path, body: { slot: 5 } })).toMatchObject({ status: 400 });
+    expect((await api.snapshot()).state.robots[0]?.quick).toMatchObject({ selected: 4, held: null });
+  });
+  it('exporta e restaura o mundo por arquivo e mantém a partida se o arquivo for inválido', async () => {
+    const api = controller();
+    const saved = await api.handle({ method: 'GET', path: '/api/save-file', body: undefined });
+    expect(saved).toMatchObject({ status: 200, body: { version: 1, tick: 0 } });
+    await api.handle({ method: 'POST', path: '/api/clock/step', body: undefined });
+    expect(await api.handle({ method: 'POST', path: '/api/save-file', body: { version: 1 } })).toMatchObject({
+      status: 400, body: { error: 'INVALID_SAVE' },
+    });
+    expect((await api.snapshot()).state.tick).toBe(1);
+    expect(await api.handle({ method: 'POST', path: '/api/save-file', body: saved.body })).toMatchObject({
+      status: 200, body: { ok: true, tick: 0 },
+    });
+    expect(await api.handle({ method: 'GET', path: '/api/save-file', body: undefined })).toEqual(saved);
+  });
+
   it('lista, salva e carrega simulações pela API', async () => {
     const api = controller();
     expect(

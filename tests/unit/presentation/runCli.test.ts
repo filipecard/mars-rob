@@ -74,7 +74,7 @@ async function* toAsyncIterable(lines: string[]): AsyncGenerator<string> {
 
 const LEGEND = [
   'Legenda: ^ > v < robô 1 (para onde olha)   número outro robô   ? desconhecido   . livre',
-  '         B base   # rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro',
+  '         B base   # rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro   ▤ pilha de itens',
 ].join('\n');
 
 describe('runCli — ordens', () => {
@@ -102,7 +102,7 @@ describe('runCli — ordens', () => {
     expect(output[7]).toContain('Não existe robô');
     expect(output[8]).toContain('Use "melhorar ID');
     expect(output[9]).toContain('Melhoria desconhecida');
-    expect(output[10]).toContain('faltam 3 galhos');
+    expect(output[10]).toContain('fabrique a ferramenta primeiro');
   });
 
   it('imprime a posição após cada ordem válida', async () => {

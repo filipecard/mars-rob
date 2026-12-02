@@ -92,7 +92,7 @@ describe('formatMapView', () => {
       'Legenda: ^ > v < robô 2 (para onde olha)   número outro robô   ? desconhecido   . livre',
     );
     expect(lines[8]).toBe(
-      '         B base   # rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro',
+      '         B base   # rocha   T árvore   $ jazida   , galho   o pedra   = tronco   % ferro   ▤ pilha de itens',
     );
   });
 });

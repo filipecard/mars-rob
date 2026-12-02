@@ -1,82 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ApiClient } from '../api/client.js';
 
 export function SaveControls({ api }: { api: ApiClient }) {
-  const [name, setName] = useState('partida1');
-  const [saves, setSaves] = useState<string[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  const refresh = async (): Promise<void> => {
-    setSaves(await api.listSaves());
-  };
-
-  useEffect(() => {
-    void refresh();
-  }, []);
-
   const save = async (): Promise<void> => {
-    const result = await api.saveGame(name);
-    setMessage(
-      result.ok
-        ? `Salva no tick ${String(result.tick)}.`
-        : 'Nome inválido. Use letras, números, _ ou - (até 40 caracteres).',
-    );
-    if (result.ok) await refresh();
+    setBusy(true);
+    setMessage('');
+    try {
+      const url = URL.createObjectURL(await api.exportSave());
+      const link = document.createElement('a');
+      link.href = url;
+      const timestamp = new Date().toISOString().replaceAll(':', '-');
+      link.download = `mars-rob-${timestamp}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      setMessage('Arquivo de mundo pronto para baixar.');
+    } catch {
+      setMessage('Não foi possível salvar o mundo.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const load = async (): Promise<void> => {
-    const result = await api.loadGame(name);
-    setMessage(
-      result.ok
-        ? `Carregada no tick ${String(result.tick)}.`
-        : result.error === 'NOT_FOUND'
-          ? 'Save não encontrado.'
-          : 'Não foi possível carregar esse save.',
-    );
-    if (result.ok) await refresh();
+  const load = async (file: File): Promise<void> => {
+    setBusy(true);
+    setMessage('');
+    try {
+      setMessage(await api.importSave(file)
+        ? 'Mundo carregado.'
+        : 'Arquivo inválido ou grande demais.');
+    } catch {
+      setMessage('Não foi possível carregar o mundo.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <section className="save-controls" aria-label="Salvar e carregar simulação">
-      <label htmlFor="save-name">Partida</label>
+    <section className="save-controls" aria-label="Salvar e carregar mundo">
+      <button type="button" disabled={busy} onClick={() => void save()}>Salvar</button>
+      <button type="button" disabled={busy} onClick={() => picker.current?.click()}>Carregar</button>
       <input
-        id="save-name"
-        value={name}
-        list="save-names"
-        maxLength={40}
+        ref={picker}
+        type="file"
+        accept=".json,application/json"
+        hidden
         onChange={(event) => {
-          setName(event.target.value);
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void load(file);
         }}
       />
-      <datalist id="save-names">
-        {saves.map((saveName) => (
-          <option key={saveName} value={saveName} />
-        ))}
-      </datalist>
-      <button
-        type="button"
-        onClick={() => {
-          void save();
-        }}
-      >
-        Salvar
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          void load();
-        }}
-      >
-        Carregar
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          void refresh();
-        }}
-      >
-        Atualizar lista
-      </button>
       {message !== '' && <span role="status">{message}</span>}
     </section>
   );

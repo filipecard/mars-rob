@@ -24,20 +24,18 @@ describe('purchaseUpgrade — RN28', () => {
     });
     expect(checkUpgrade(world, atBase, 'pickaxe')).toMatchObject({
       ok: false,
-      reason: 'missing',
+      reason: 'craftRequired',
     });
-    world.warehouse.add('branch');
-    world.warehouse.add('branch');
-    world.warehouse.add('branch');
-    world.warehouse.add('stone');
-    world.warehouse.add('stone');
+    atBase.applyUpgrade('pickaxe');
+    for (let i = 0; i < 4; i++) world.warehouse.add('copper');
+    for (let i = 0; i < 3; i++) world.warehouse.add('stone');
     expect(purchaseUpgrade(world, atBase, 'pickaxe')).toMatchObject({
       ok: true,
-      level: 1,
+      level: 2,
     });
     expect(checkUpgrade(world, atBase, 'pickaxe')).toMatchObject({
       ok: false,
-      reason: 'maxLevel',
+      reason: 'missing',
     });
 
     for (let i = 0; i < 6; i++) world.warehouse.add('log');
@@ -47,7 +45,7 @@ describe('purchaseUpgrade — RN28', () => {
       ok: true,
       level: 1,
     });
-    expect(world.warehouse.capacity).toBe(capacity + 50);
+    expect(world.warehouse.capacity).toBe(capacity + 10);
     expect(upgradeLevels(world, atBase).warehouse).toBe(1);
 
     for (let i = 0; i < 4; i++) world.warehouse.add('iron');

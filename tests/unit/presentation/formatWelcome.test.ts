@@ -22,7 +22,7 @@ describe('formatWelcome', () => {
       '  parar ID     para o programa de um robô',
       '  mapa ID      mostra o mapa de um robô',
       '  estado ID    bateria, compartimento e melhorias do robô, e o armazém',
-      '  melhorar ID M faz a melhoria M com o robô na base (picareta, bateria, compartimento, visao, armazem)',
+      '  melhorar ID M faz a melhoria M com o robô na base (picareta, machado, bateria, compartimento, visao, armazem)',
       '  apagar ID    apaga o mapa de um robô',
       '  salvar NOME   salva a simulação; carregar NOME carrega; salvos lista',
       '  sair         encerra',

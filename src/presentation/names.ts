@@ -17,6 +17,18 @@ export const ITEM_NAMES: Record<ItemDTO, { one: string; many: string }> = {
   iron: { one: 'ferro', many: 'ferros' },
   gold: { one: 'ouro', many: 'ouros' },
   diamond: { one: 'diamante', many: 'diamantes' },
+  wheatSeed: { one: 'semente de trigo', many: 'sementes de trigo' },
+  wheat: { one: 'trigo', many: 'trigos' },
+  beanSeed: { one: 'semente de feijão', many: 'sementes de feijão' },
+  bean: { one: 'feijão', many: 'feijões' },
+  water: { one: 'água', many: 'águas' },
+  hoe: { one: 'enxada', many: 'enxadas' },
+  oxygenCylinder: { one: 'cilindro de oxigênio', many: 'cilindros de oxigênio' },
+  largeOxygenCylinder: { one: 'cilindro grande de oxigênio', many: 'cilindros grandes de oxigênio' },
+  extraLargeOxygenCylinder: { one: 'cilindro extragrande de oxigênio', many: 'cilindros extragrandes de oxigênio' },
+  pump: { one: 'bomba', many: 'bombas' },
+  pipe: { one: 'tubo', many: 'tubos' },
+  workbench: { one: 'estação de trabalho', many: 'estações de trabalho' },
 };
 
 export const UPGRADE_NAMES: Record<UpgradeDTO, string> = {
@@ -47,6 +59,7 @@ export const UPGRADE_ALIASES: Readonly<Record<string, UpgradeDTO>> = {
 };
 
 export const ACTION_NAMES: Record<ActionDTO, string> = {
+  hold: 'selecionar item na mão',
   forward: 'andar para a frente',
   backward: 'andar para trás',
   stepRight: 'andar para a direita',
@@ -66,13 +79,31 @@ export const ACTION_NAMES: Record<ActionDTO, string> = {
   mine: 'minerar',
   chop: 'cortar árvore',
   upgrade: 'fazer a melhoria',
+  craft: 'Fabrica um item na base com os materiais do armazém',
+  research: 'Analisa uma amostra do armazém na base e libera receitas',
+  plant: 'Planta trigo ou feijão no canteiro sob o robô',
+  captureWater: 'Capta uma unidade de água da margem do rio',
+  buildOxygen: 'oxigenar a casa sob o robô',
+  till: 'Ara o solo pressurizado sob o robô com uma enxada',
+  water: 'Usa uma unidade de água no canteiro sob o robô',
+  harvest: 'Colhe uma planta madura sob o robô e recupera sua semente',
+  buildBridge: 'Instala uma ponte na casa de rio à frente',
+  breakBridge: 'desmontar a ponte à frente',
+  buildPump: 'Instala na casa à frente uma bomba adjacente ao rio',
+  layPipe: 'Instala um tubo na casa à frente',
+  buildWorkbench: 'instalar uma estação de trabalho',
 };
 
 export function failText(action: ActionDTO, reason: FailReasonDTO): string {
   switch (reason) {
+    case 'wrongItem':
+      return 'selecione o item adequado na mão do robô';
+    case 'craftRequired':
+      return 'fabrique a ferramenta primeiro com craft()';
     case 'noBattery':
       return 'falta bateria';
     case 'notAtBase':
+      if (action === 'craft') return 'confira a estação exigida pela receita';
       return 'precisa estar na base';
     case 'nothing':
       if (action === 'mine') return 'nao ha jazida na frente';
@@ -81,7 +112,7 @@ export function failText(action: ActionDTO, reason: FailReasonDTO): string {
     case 'full':
       if (action === 'discard' || action === 'discardAll' || action === 'discardWarehouse') return 'nao ha espaco livre no mapa';
       if (action === 'withdraw') return 'nao cabe na mochila';
-      return action === 'unload' ? 'o armazem esta cheio' : 'nao cabe no compartimento';
+      return action === 'unload' ? 'o armazém está cheio' : 'não cabe no compartimento';
     case 'empty':
       return 'o compartimento está vazio';
     case 'noTool':
@@ -94,9 +125,9 @@ export function failText(action: ActionDTO, reason: FailReasonDTO): string {
 }
 
 // "2 galhos, 1 pedra" (só os que têm quantidade)
-export function itemList(counts: Record<ItemDTO, number>): string {
+export function itemList(counts: Partial<Record<ItemDTO, number>>): string {
   const parts = (Object.keys(ITEM_NAMES) as ItemDTO[])
-    .filter((item) => counts[item] > 0)
+    .filter((item) => (counts[item] ?? 0) > 0)
     .map((item) => {
       const count = counts[item];
       const { one, many } = ITEM_NAMES[item];

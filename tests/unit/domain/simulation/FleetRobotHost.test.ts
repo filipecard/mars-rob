@@ -39,6 +39,7 @@ describe('FleetRobotHost — RN18', () => {
 
     expect(host.look('front')).toEqual({
       type: 'obstacle',
+      ground: 'rock',
       x: 0,
       y: 1,
       robot: null,
@@ -97,6 +98,7 @@ describe('FleetRobotHost — RN18', () => {
 
     expect(host.cellAt(3, 3)).toEqual({
       type: 'unknown',
+      ground: null,
       x: 3,
       y: 3,
       robot: null,
@@ -109,6 +111,7 @@ describe('FleetRobotHost — RN18', () => {
     });
     expect(host.cellAt(9, 9)).toEqual({
       type: 'edge',
+      ground: null,
       x: 9,
       y: 9,
       robot: null,
@@ -271,12 +274,13 @@ describe('FleetRobotHost — recursos do mundo', () => {
       battery: 100,
       maxBattery: 100,
       cargo: 0,
-      maxCargo: 10,
+      maxCargo: 5,
     });
-    expect(host.warehouse()).toMatchObject({ used: 0, capacity: 50 });
+    expect(host.warehouse()).toMatchObject({ used: 0, capacity: 10 });
     expect(host.canUpgrade('pickaxe')).toBe(false);
-    for (let i = 0; i < 3; i++) world.warehouse.add('branch');
-    for (let i = 0; i < 2; i++) world.warehouse.add('stone');
+    fleet.robot(1).applyUpgrade('pickaxe');
+    for (let i = 0; i < 4; i++) world.warehouse.add('copper');
+    for (let i = 0; i < 3; i++) world.warehouse.add('stone');
     expect(host.canUpgrade('pickaxe')).toBe(true);
   });
 

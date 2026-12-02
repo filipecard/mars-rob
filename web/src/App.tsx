@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiClient } from './api/client.js';
 import { useSimulation } from './api/useSimulation.js';
 import { ClockControls } from './components/ClockControls.js';
-import { OrdersBar } from './components/OrdersBar.js';
 import { ReferencePanel } from './components/ReferencePanel.js';
 import { RobotPanel } from './components/RobotPanel.js';
 import { SaveControls } from './components/SaveControls.js';
-import type { RobotStatusDTO, UpgradeDTO } from './api/types.js';
+import type { ItemDTO, RobotStatusDTO, SimulationDTO, UpgradeDTO } from './api/types.js';
 
 const CONNECTION_TEXT = {
   connecting: 'Conectando',
@@ -30,7 +29,6 @@ export function App() {
         <h1 className="brand">mars-rob</h1>
         {update !== null && (
           <ClockControls
-            tick={update.state.tick}
             clock={update.clock}
             api={api}
           />
@@ -60,8 +58,12 @@ export function App() {
       ) : (
         <>
           <div className="bar">
-            <OrdersBar api={api} />
             <SaveControls api={api} />
+            {update.state.recipeBook && (
+              <CornerPanel kind="recipes" title="Receitas" icon="⌕">
+                <RecipePanel state={update.state} book={update.state.recipeBook} />
+              </CornerPanel>
+            )}
             <p className="grid-summary">
               Malha de {update.state.fleet.min} a {update.state.fleet.max},{' '}
               {update.state.fleet.obstacleCount} obstáculos,{' '}
@@ -69,16 +71,23 @@ export function App() {
               {update.state.fleet.robotCount === 1 ? 'robô' : 'robôs'}
             </p>
           </div>
-          <ProgressPanel state={update.state} />
+          <CornerPanel kind="tutorial" title="Tutorial e missões" icon="?">
+            <ProgressPanel state={update.state} />
+          </CornerPanel>
           {update.state.robots.length > 1 && <MessagePanel robots={update.state.robots} messages={messages} onSend={async (from, to, text) => { setMessages(await api.sendMessage(from, to, text)); }} />}
           <main className="robots">
             {update.state.robots.map((robot) => (
               <RobotPanel
                 key={robot.id}
                 robot={robot}
+                materialNames={update.state.recipeBook?.materials}
                 outputs={outputs}
                 api={api}
-                baseMenu={robot.atBase ? <BaseUpgradePanel robots={[robot]} warehouse={update.state.warehouse.items} api={api} /> : null}
+                baseMenu={robot.atBase ? (
+                  <CornerPanel kind="upgrades" title="Melhorias na base" icon="⚙">
+                    <BaseUpgradePanel robot={robot} warehouse={update.state.warehouse.items} api={api} />
+                  </CornerPanel>
+                ) : null}
                 runtimeError={errors.get(robot.id) ?? null}
                 onClearError={() => {
                   clearError(robot.id);
@@ -91,6 +100,58 @@ export function App() {
       )}
       {showReference && <ReferencePanel onClose={closeReference} />}
     </div>
+  );
+}
+
+function CornerPanel({ kind, title, icon, children }: {
+  kind: 'tutorial' | 'upgrades' | 'recipes';
+  title: string;
+  icon: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className={`corner-panel corner-panel-${kind}`}>
+      <summary aria-label={title} title={title}>
+        <span className="corner-panel-icon" aria-hidden="true">{icon}</span>
+        <span className="corner-panel-title">{title}</span>
+        <span className="corner-panel-minimize" aria-hidden="true">−</span>
+      </summary>
+      <div className="corner-panel-content">{children}</div>
+    </details>
+  );
+}
+
+function RecipePanel({ state, book }: { state: SimulationDTO; book: NonNullable<SimulationDTO['recipeBook']> }) {
+  const [query, setQuery] = useState('');
+  const normalize = (value: string): string => value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const search = normalize(query);
+  const ingredients = Object.keys(book.materials) as ItemDTO[];
+  const matches = ingredients.filter((item) => search === '' ||
+    normalize(item).includes(search) || normalize(book.materials[item]).includes(search) ||
+    (item === 'branch' && ['graveto', 'gravetos'].includes(search)) || (item === 'log' && search === 'madeira'));
+  const recipes = book.recipes.filter((recipe) => matches.some((item) => (recipe.ingredients[item] ?? 0) > 0));
+  const suggested = ingredients.filter((item) => state.warehouse.items[item] > 0 ||
+    state.robots.some((robot) => robot.cargo.items[item] > 0));
+  return (
+    <section className="recipe-panel" aria-label="Busca de receitas">
+      <label>Pesquisar por material
+        <input type="search" value={query} placeholder="Ex.: Galhos" onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      {suggested.length > 0 && <div className="recipe-suggestions" aria-label="Materiais no inventário">
+        {suggested.map((item) => <button key={item} type="button" onClick={() => setQuery(book.materials[item])}>{book.materials[item]}</button>)}
+      </div>}
+      <p>No script, use <code>print(recipe('Galhos'))</code>.</p>
+      {recipes.length === 0 ? <p>Nenhuma receita descoberta usa esse material.</p> : <ul>
+        {recipes.map(({ product, quantity = 1, ingredients, station }) => (
+          <li key={product}>
+            <strong>{quantity} × {product === 'axe' ? 'Machado' : product === 'pickaxe' ? 'Picareta' : product === 'bridge' ? 'Ponte' : book.materials[product]}</strong>
+            <span>{Object.entries(ingredients).map(([item, count]) => `${count} × ${book.materials[item as ItemDTO]}`).join(', ')}</span>
+            <small>{station === 'riverbank' ? 'À margem do rio' : station === 'base' ? 'Na base' : 'Na base ou na estação de trabalho'}</small>
+            <code>{station === 'riverbank' ? 'buildBridge()' : `craft('${product}')`}</code>
+          </li>
+        ))}
+      </ul>}
+    </section>
   );
 }
 
@@ -116,35 +177,21 @@ const ITEM_NAMES: Record<string, string> = {
 };
 
 function BaseUpgradePanel({
-  robots,
+  robot,
   warehouse,
   api,
 }: {
-  robots: RobotStatusDTO[];
+  robot: RobotStatusDTO;
   warehouse: Record<string, number>;
   api: ApiClient;
 }) {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
-  if (robots.length === 0) return null;
-  const robot = robots.find((candidate) => candidate.id === selectedId) ?? robots[0]!;
   return (
-    <aside className="base-upgrades" aria-label="Melhorias disponiveis na base">
-      <header>
-        <h2>Melhorias na base</h2>
-        {robots.length > 1 && (
-          <label>
-            Robô
-            <select value={robot.id} onChange={(event) => setSelectedId(Number(event.target.value))}>
-              {robots.map((candidate) => <option key={candidate.id} value={candidate.id}>Robô {candidate.id}</option>)}
-            </select>
-          </label>
-        )}
-      </header>
+    <aside className="base-upgrades" aria-label={`Melhorias do robô ${robot.id}`}>
       <p className="base-upgrades-condition">Para comprar: o robô precisa estar na base e o armazém precisa ter os materiais do nível desejado.</p>
       <p className="base-upgrades-stock">Materiais no armazém: {formatItems(warehouse)}</p>
       <ul>
-        {robot.upgrades.map((offer) => (
+        {robot.upgrades.filter(({ upgrade, level }) => level > 0 || (upgrade !== 'axe' && upgrade !== 'pickaxe')).map((offer) => (
           <li key={offer.upgrade}>
             <div className="base-upgrade-title">
               <strong>{UPGRADE_LABELS[offer.upgrade]}</strong>
@@ -200,9 +247,32 @@ function ProgressPanel({ state }: { state: import('./api/types.js').SimulationDT
     { label: 'Armazenar 5 itens', value: items, target: 5, unit: 'itens' },
     { label: 'Comprar uma melhoria', value: upgrades, target: 1, unit: 'níveis' },
   ];
+  const tutorial = [
+    "Abra o editor e execute print('Olá, planeta!'). Veja a mensagem no diário.",
+    'Execute forward() e avance um tick para dar o primeiro passo.',
+    "Use nearestItem('graveto'), nearestItem('pedra'), goTo(x, y) e collect(). Deposite 7 gravetos e 4 pedras com unload().",
+    "Na base, consulte recipe('graveto') e execute craft('axe') e craft('pickaxe') com o mesmo robô.",
+    'Em uma margem, use captureWater(). Consulte base() e volte com goTo(x, y).',
+    "Use hold('axe'), fique de frente para a árvore, corte com chop() e deposite os troncos com unload(). Fabrique e segure um cilindro com craft('oxygenCylinder') e hold('oxygenCylinder'). Pise em cada casa da borda e use oxygenate() para fechar o contorno de 3 × 3 entre x=-3 e x=-1 e entre y=-1 e y=1.",
+    "Fabrique uma enxada e retire sementes de trigo. Dentro do contorno, segure a enxada para till(), a semente para plant('wheatSeed') e água para water(). Colha com harvest() após o crescimento.",
+  ];
+  const { colony } = state;
+  const current = colony ? tutorial[colony.tutorial] : undefined;
   return <section className="progress-panel" aria-label="Missões e estatísticas">
-    <h2>Missões e estatísticas</h2>
-    <p>Mapa conhecido: {unique.size}/{total} casas · visitadas: {visited.size} · tick {state.tick}</p>
+    {colony && <>
+      <p>A frota chegou antes da tripulação. Explore o planeta e prepare a colônia para o pouso.</p>
+      {current ? <p><strong>Missão inicial</strong> · {current}</p> : <>
+        <p>Pesquise trigo na base para liberar a irrigação. Escolha quais objetivos cumprir primeiro.</p>
+        <ul>
+          <li>{colony.bridge ? '✓' : '○'} Construir uma ponte na margem com 8 madeiras e 8 pedras</li>
+          <li>{colony.irrigation ? '✓' : '○'} Irrigar um canteiro com uma bomba e tubos</li>
+          <li>{colony.oxygen >= 2 ? '✓' : '○'} Construir duas áreas com oxigênio ({colony.oxygen}/2)</li>
+          <li>{colony.food >= 5 ? '✓' : '○'} Armazenar alimento ({colony.food}/5)</li>
+        </ul>
+        {colony.ready && <p role="status">Infraestrutura pronta. A tripulação autorizou o pouso.</p>}
+      </>}
+    </>}
+    <p>Mapa conhecido: {unique.size}/{total} casas · visitadas: {visited.size}</p>
     <ul>{goals.map((goal) => <li key={goal.label}><span>{goal.value >= goal.target ? '✓' : '○'} {goal.label}</span><progress value={Math.min(goal.value, goal.target)} max={goal.target} /><small>{Math.min(goal.value, goal.target)}/{goal.target} {goal.unit}</small></li>)}</ul>
   </section>;
 }

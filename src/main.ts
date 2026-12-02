@@ -15,6 +15,7 @@ import {
   SaveGame,
 } from './application/use-cases/SaveGame.js';
 import { StopProgram } from './application/use-cases/StopProgram.js';
+import { SelectQuickSlot } from './application/use-cases/SelectQuickSlot.js';
 import { UpgradeRobot } from './application/use-cases/UpgradeRobot.js';
 import { Fleet } from './domain/entities/Fleet.js';
 import { Simulation } from './domain/simulation/Simulation.js';
@@ -61,6 +62,7 @@ try {
     config.world,
     random,
   );
+  world.startColony();
   fleet = Fleet.create(world, config.robots, random, config.robot);
 } catch (error) {
   exitWithError(`Configuração inválida: ${(error as Error).message}`);
@@ -76,6 +78,7 @@ const useCases = {
   describeMap: new DescribeMap(repository),
   describeSimulation: new DescribeSimulation(repository),
   loadScript: new LoadScript(repository),
+  selectQuickSlot: new SelectQuickSlot(repository),
   advanceClock: new AdvanceClock(repository),
   stopProgram: new StopProgram(repository),
   forgetMap: new ForgetMap(repository),

@@ -38,7 +38,7 @@ export class FakeHost implements RobotHost {
     levels: { pickaxe: 1, axe: 0, battery: 0, cargo: 0, vision: 0, warehouse: 2 },
   };
   storage: StorageInfo = {
-    items: { branch: 2, stone: 0, log: 1, hardwood: 0, ancientWood: 0, copper: 0, iron: 0, gold: 0, diamond: 0 },
+    items: { ...noItems(), branch: 2, log: 1 },
     used: 6,
     capacity: 50,
   };
@@ -164,3 +164,4 @@ export function runScript(
 
 export const kinds = (actions: Action[]): string[] =>
   actions.map((action) => action.kind);
+import { noItems } from '../../../../src/domain/world/Item.js';

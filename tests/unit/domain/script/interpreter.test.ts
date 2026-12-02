@@ -161,9 +161,10 @@ describe('ScriptProcess — mundo vivo e recursos', () => {
       { host },
     );
     expect(last.kind).toBe('finished');
-    expect(host.printed[0]).toContain('80 100 3 10');
-    expect(host.printed[0]).toContain('true 1');
-    expect(host.printed[1]).toContain('stone stone ore');
+    expect(host.printed[0]).toBe('inventario: [branch, stone]');
+    expect(host.printed[2]).toContain('80 100 3 10');
+    expect(host.printed[2]).toContain('true 1');
+    expect(host.printed[3]).toContain('stone stone ore');
     expect(host.itemRequests).toEqual([null, 'stone']);
   });
 
