@@ -54,6 +54,186 @@ function run(simulation: Simulation, source: string): SimulationEvent[] {
 }
 
 describe('Simulation — bateria, coleta, mineração e melhorias', () => {
+  it('valida fabricação e pesquisa e conserva insumos quando o produto não cabe', () => {
+    const { world, simulation } = setup({ cargo: 1, battery: 80 });
+    const robot = simulation.fleet.robot(1);
+    world.warehouse.add('wheat');
+    world.warehouse.add('branch');
+    world.warehouse.add('stone');
+    robot.cargo.add('log');
+    expect(
+      run(
+        simulation,
+        `
+        craft('pump'); research('stone'); research('wheat'); research('wheat');
+        craft('pickaxe'); craft('hoe'); forward();
+        craft('workbench'); craft('hoe'); research('wheat');
+      `,
+      )
+        .filter((event) => event.kind === 'failed')
+        .map(({ action, reason }) => [action, reason]),
+    ).toEqual([
+      ['craft', 'missing'],
+      ['research', 'missing'],
+      ['research', 'missing'],
+      ['craft', 'missing'],
+      ['craft', 'full'],
+      ['craft', 'notAtBase'],
+      ['craft', 'notAtBase'],
+      ['research', 'notAtBase'],
+    ]);
+    expect(world.warehouse.count('wheat')).toBe(0);
+    expect(world.warehouse.has({ branch: 1, stone: 1 })).toBe(true);
+    expect(robot.cargo.list()).toEqual(['log']);
+  });
+
+  it('fabrica a picareta uma vez e relata quando ela precisa estar na mão', () => {
+    const { world, simulation } = setup();
+    for (let index = 0; index < 7; index++) world.warehouse.add('branch');
+    for (let index = 0; index < 4; index++) world.warehouse.add('stone');
+    expect(
+      run(
+        simulation,
+        `craft('pickaxe'); craft('axe'); craft('pickaxe'); mine(); chop(); hold('pickaxe'); mine()`,
+      )
+        .filter((event) => event.kind === 'failed')
+        .map(({ action, reason }) => [action, reason]),
+    ).toEqual([
+      ['craft', 'maxLevel'],
+      ['mine', 'wrongItem'],
+      ['chop', 'wrongItem'],
+      ['mine', 'nothing'],
+    ]);
+    expect(world.warehouse.isEmpty).toBe(true);
+  });
+
+  it('valida o preparo do canteiro e colhe todo o alimento quando há espaço', () => {
+    const { world, simulation } = setup({
+      position: at(2, 2),
+      cargo: 4,
+      battery: 100,
+    });
+    const robot = simulation.fleet.robot(1);
+    const failures = (source: string) =>
+      run(simulation, source)
+        .filter((event) => event.kind === 'failed')
+        .map(({ action, reason }) => [action, reason]);
+    expect(failures('till(); plant("beanSeed"); water(); harvest()')).toEqual([
+      ['till', 'noTool'],
+      ['plant', 'missing'],
+      ['water', 'missing'],
+      ['harvest', 'nothing'],
+    ]);
+    robot.cargo.add('hoe');
+    robot.cargo.add('beanSeed');
+    robot.cargo.add('water');
+    expect(
+      failures(`
+      till(); plant('beanSeed'); water();
+      hold('hoe'); till(); hold('beanSeed'); plant('beanSeed'); hold('water'); water();
+    `),
+    ).toEqual([
+      ['till', 'wrongItem'],
+      ['plant', 'wrongItem'],
+      ['water', 'wrongItem'],
+      ['till', 'nothing'],
+      ['plant', 'nothing'],
+      ['water', 'nothing'],
+    ]);
+    for (let x = 1; x <= 3; x++) {
+      for (let y = 1; y <= 3; y++) {
+        if (x !== 2 || y !== 2)
+          expect(world.build(at(x, y), 'oxygen')).toBe(true);
+      }
+    }
+    expect(
+      failures(`
+      hold('hoe'); till(); till();
+      hold('beanSeed'); plant('beanSeed'); harvest();
+      hold('water'); water();
+    `),
+    ).toEqual([
+      ['till', 'nothing'],
+      ['harvest', 'nothing'],
+    ]);
+    robot.cargo.add('log');
+    robot.cargo.add('stone');
+    run(simulation, 'wait();'.repeat(6));
+    expect(failures('harvest()')).toEqual([['harvest', 'full']]);
+    expect(world.plotAt(robot.position)?.seed).toBe('beanSeed');
+    expect(failures('discard(1); harvest()')).toEqual([]);
+    expect(robot.cargo.has({ bean: 1, beanSeed: 1, hoe: 1 })).toBe(true);
+    expect(world.plotAt(robot.position)?.seed).toBeNull();
+  });
+
+  it('instala irrigação perto do rio e recusa construções sem material ou na casa errada', () => {
+    const { world, simulation } = setup({ position: at(2, 1), battery: 100 });
+    const robot = simulation.fleet.robot(1);
+    const failures = (source: string) =>
+      run(simulation, source)
+        .filter((event) => event.kind === 'failed')
+        .map(({ action, reason }) => [action, reason]);
+    expect(
+      failures(
+        'captureWater(); buildBridge(); buildPump(); layPipe(); breakBridge()',
+      ),
+    ).toEqual([
+      ['captureWater', 'nothing'],
+      ['buildBridge', 'wrongItem'],
+      ['buildPump', 'missing'],
+      ['layPipe', 'missing'],
+      ['breakBridge', 'nothing'],
+    ]);
+    world.startColony();
+    robot.cargo.add('log');
+    robot.cargo.add('pump');
+    robot.cargo.add('pipe');
+    expect(
+      failures(`
+      hold('log'); buildBridge(); buildPump();
+      hold('pump'); buildPump(); captureWater(); hold('pipe'); layPipe();
+    `),
+    ).toEqual([
+      ['buildBridge', 'missing'],
+      ['buildPump', 'wrongItem'],
+      ['layPipe', 'nothing'],
+    ]);
+    expect(world.describe(at(2, 2)).ground).toBe('pump');
+    expect(robot.cargo.has({ water: 1, pipe: 1 })).toBe(true);
+  });
+
+  it('descarta unidades por tipo e recusa retirada e descarte fora da base', () => {
+    const { world, simulation } = setup({ cargo: 1, battery: 80 });
+    const robot = simulation.fleet.robot(1);
+    robot.cargo.add('log');
+    world.warehouse.add('branch');
+    world.warehouse.add('stone');
+    world.warehouse.add('stone');
+    expect(
+      run(
+        simulation,
+        `
+      withdraw('stone'); discard('stone'); discard('log'); discardAll();
+      discardWarehouse('branch'); discardWarehouse('branch'); discardWarehouse(20);
+      withdraw('stone'); discardAll(); forward(); withdraw(0); discardWarehouse(0);
+    `,
+      )
+        .filter((event) => event.kind === 'failed')
+        .map(({ action, reason }) => [action, reason]),
+    ).toEqual([
+      ['withdraw', 'full'],
+      ['discard', 'nothing'],
+      ['discardAll', 'empty'],
+      ['discardWarehouse', 'nothing'],
+      ['discardWarehouse', 'nothing'],
+      ['withdraw', 'notAtBase'],
+      ['discardWarehouse', 'notAtBase'],
+    ]);
+    expect(world.warehouse.list()).toEqual(['stone']);
+    expect(robot.cargo.isEmpty).toBe(true);
+    expect(world.itemCount).toBe(2);
+  });
+
   it('consulta receitas e fabrica os segmentos de uma área de cultivo', () => {
     const { world, simulation } = setup();
     world.warehouse.add('log');

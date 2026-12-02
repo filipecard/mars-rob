@@ -31,6 +31,38 @@ function run(target: World, ticks: number, isOccupied = nobody): void {
 }
 
 describe('World — base e chão — RN23', () => {
+  it('restaura saves antigos sem dados opcionais do mundo ou tipos de recurso', () => {
+    const original = world();
+    original.plantTree([at(3, 3)]);
+    original.addOre(at(4, 2));
+    const snapshot = original.snapshot();
+    delete snapshot.ticks;
+    delete snapshot.minedRocks;
+    delete snapshot.specialGround;
+    for (const tree of snapshot.trees) delete tree.wood;
+    for (const ore of snapshot.ores) delete ore.mineral;
+    const restored = World.restore(snapshot, seededRandom(7));
+    expect(restored.snapshot().ticks).toBe(0);
+    expect(restored.treeWood(at(3, 3))).toBe('log');
+    expect(restored.oreMineral(at(4, 2))).toBe('iron');
+    expect(restored.oreMineral(at(3, 3))).toBeNull();
+  });
+
+  it('restaura o custo de solo especial e uma ponte de um save antigo', () => {
+    const snapshot = world().snapshot();
+    snapshot.specialGround = [
+      { x: 2, y: 1, ground: 'sand' },
+      { x: 2, y: 2, ground: 'ice' },
+      { x: 2, y: 3, ground: 'bridge' },
+    ];
+    const restored = World.restore(snapshot, seededRandom(7));
+    expect(restored.movementCost(at(2, 1))).toBe(2);
+    expect(restored.movementCost(at(2, 2))).toBe(0);
+    expect(restored.describe(at(2, 3)).ground).toBe('bridge');
+    expect(restored.breakBridge(at(2, 3))).toBe(true);
+    expect(restored.isBlocked(at(2, 3))).toBe(true);
+  });
+
   it('a base fica na origem, é livre e aparece como base', () => {
     const w = World.of(Grid.square(3, [Obstacle.create([at(2, 2)])]));
 
@@ -53,6 +85,47 @@ describe('World — base e chão — RN23', () => {
 });
 
 describe('World — itens — RN25', () => {
+  it('espalha itens soltos na ordem de distância e deixa a operação inteira intacta se faltar lugar', () => {
+    const w = world({}, Grid.square(2));
+    const center = at(0, 0);
+    w.placeItem(at(0, -1), 'stone');
+    w.dropItem(at(1, 0), 'log');
+    expect(w.placeItemsNearby(center, ['log'])).toBe(true);
+    expect(
+      w.placeItemsNearby(center, ['branch', 'stone'], (position) =>
+        position.equals(at(-1, 0)),
+      ),
+    ).toBe(true);
+    expect(w.itemAt(at(0, 1))).toBe('branch');
+    expect(w.itemAt(at(0, -2))).toBe('stone');
+    expect(
+      w.placeItemsNearby(
+        center,
+        ['branch', 'stone'],
+        (position) => !position.equals(at(-1, 0)),
+      ),
+    ).toBe(false);
+    expect(w.itemAt(at(-1, 0))).toBeNull();
+    expect(w.itemCount).toBe(4);
+  });
+
+  it('preserva a ordem da pilha ao restaurar e valida o índice antes de remover', () => {
+    const original = world();
+    const cell = at(2, 3);
+    original.placeItem(cell, 'branch');
+    original.dropItem(cell, 'hardwood');
+    original.dropItem(cell, 'stone');
+    const w = World.restore(original.snapshot(), seededRandom(7));
+    expect(w.itemsAt(cell)).toEqual(['branch', 'hardwood', 'stone']);
+    expect(w.takeItem(cell, 0.5)).toBeNull();
+    expect(w.takeItem(cell, 5)).toBeNull();
+    expect(w.takeItem(cell, 'iron')).toBeNull();
+    expect(w.takeItem(cell, 'hardwood')).toBe('hardwood');
+    expect(w.takeItem(cell, 0)).toBe('branch');
+    expect(w.takeItem(cell, 0)).toBe('stone');
+    expect(w.takeItem(cell)).toBeNull();
+  });
+
   it('põe e tira itens só em casa livre e vazia', () => {
     const w = world();
     w.plantTree([at(3, 3)]);

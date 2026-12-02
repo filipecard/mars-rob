@@ -44,6 +44,23 @@ const robot = {
 } as RobotStatusDTO;
 
 describe('formatResult e nomes em português', () => {
+  it.each([
+    ['mine', 'wrongItem', 'item adequado'],
+    ['craft', 'notAtBase', 'estação exigida'],
+    ['withdraw', 'nothing', 'indisponivel no armazem'],
+    ['discardWarehouse', 'nothing', 'indisponivel no armazem'],
+    ['discard', 'full', 'espaco livre no mapa'],
+    ['discardAll', 'full', 'espaco livre no mapa'],
+    ['discardWarehouse', 'full', 'espaco livre no mapa'],
+    ['withdraw', 'full', 'nao cabe na mochila'],
+    ['chop', 'noTool', 'machado'],
+  ] as const)(
+    'explica a falha de %s com motivo %s',
+    (action, reason, message) => {
+      expect(failText(action, reason)).toContain(message);
+    },
+  );
+
   it('formata posições, robôs, itens e falhas', () => {
     expect(formatPosition({ x: 2, y: -3 })).toBe('(X: 2, Y: -3)');
     expect(formatRobotState(robot.map.robot)).toContain('Norte');
@@ -168,6 +185,40 @@ describe('formatResult e nomes em português', () => {
     expect(
       formatEvent(event({ kind: 'error', line: 1, column: 2, message: 'x' })),
     ).toContain('linha 1');
+  });
+
+  it.each([
+    [
+      { kind: 'discarded', count: 2, item: 'stone' },
+      'descartou 2 pedras no mapa',
+    ],
+    [
+      { kind: 'inventoryCleared', count: 2 },
+      'descartou todo o inventario no mapa (2 itens)',
+    ],
+    [
+      { kind: 'warehouseDiscarded', count: 2, item: 'stone' },
+      'descartou 2 pedras do armazem',
+    ],
+    [
+      { kind: 'withdrawn', count: 2, item: 'stone' },
+      'retirou 2 pedras do armazem',
+    ],
+    [
+      { kind: 'mined', item: 'iron', depleted: true, dropped: true },
+      'deixou o minério no chão',
+    ],
+    [{ kind: 'rockMined' }, 'guardou a pedra na carga'],
+    [{ kind: 'rockMined', dropped: true }, 'deixou a pedra no chão'],
+    [{ kind: 'chopped', logs: 2, dropped: 2 }, 'deixou 2 troncos no chão'],
+    [
+      { kind: 'chopped', logs: 2, dropped: 1, wood: 'log' },
+      'guardou 1 tronco na carga e deixou 1 tronco no chão',
+    ],
+  ])('descreve o resultado de %o', (body, message) => {
+    expect(formatEvent(event({ at: { x: 2, y: 3 }, ...body }))).toContain(
+      message,
+    );
   });
 
   it('formata status, melhorias e saves', () => {

@@ -28,6 +28,71 @@ function runtimeError(source: string): ScriptRuntimeError {
 }
 
 describe('ScriptProcess — ações e ticks', () => {
+  it.each([
+    ['analyze(1)', 'use analyze() ou analyze(x, y)'],
+    ['analyze(1, 2, 3)', 'de 0 a 2 argumento(s)'],
+    ["craft('bridge')", 'receita desconhecida'],
+    ['craft(null)', 'receita desconhecida null'],
+    ["plant('stone')", 'use wheatSeed ou beanSeed'],
+    ["discard('stone', 0)", 'maior que zero'],
+    ['withdraw(0, 2)', 'um índice seleciona uma unidade'],
+    ['collect(null)', 'item desconhecido null'],
+    ['let item = 1; item()', '"item" não é uma função'],
+    ['print("abc".lenght)', 'length'],
+    ['print([1].lenght)', 'length'],
+    ['print(null.foo)', 'não tem a propriedade'],
+  ])('explica por que %s não pode ser executado', (source, reason) => {
+    expect(runtimeError(source).reason).toContain(reason);
+  });
+
+  it('resolve seleção, aliases e consultas sem dados disponíveis', () => {
+    const { actions, host } = runScript(`
+      print(analyze(), heldItem(), recipe('stone'), nearestItem(null), nearestOre());
+      hold(2); hold('oxygenKit'); craft('oxygenKit'); plant('wheatSeed');
+      discard('stone', 2); shareMap(3);
+    `);
+    expect(host.printed).toEqual(['[] null [] null null']);
+    expect(actions).toEqual([
+      { kind: 'hold', item: 2 },
+      { kind: 'hold', item: 'oxygenCylinder' },
+      { kind: 'craft', product: 'oxygenCylinder' },
+      { kind: 'plant', seed: 'wheatSeed' },
+      { kind: 'discard', item: 'stone', count: 2 },
+      { kind: 'shareMap', to: 3 },
+    ]);
+  });
+
+  it('trata caminhos adjacentes ausentes ou bloqueados e giros malsucedidos', () => {
+    const host = new FakeHost();
+    host.nextToPath = null;
+    expect(runScript('print(goNextTo(1, 2))', { host }).actions).toEqual([]);
+    host.nextToPath = ['forward', 'stepRight'];
+    const result = runScript('print(goNextTo(1, 2), face(0, -1), face(0, 1))', {
+      host,
+      answer: () => false,
+    });
+    expect(result.actions).toEqual([
+      { kind: 'forward' },
+      { kind: 'turnRight' },
+    ]);
+    expect(host.printed).toEqual(['false', 'false false true']);
+  });
+
+  it('lê caracteres de texto, lida com listas vazias e retorna de laços', () => {
+    expect(
+      printed(`
+      function porIndice() {
+        for (;;) { return "abc"[1]; }
+      }
+      function porItem() {
+        for (let item of ["abc"]) { return item[9]; }
+      }
+      for (let item of [1, 2]) { print(item); break; }
+      print(porIndice(), porItem(), "abc".length, [].pop(), [].shift(), [1].includes(null));
+    `),
+    ).toEqual(['1', 'b null 3 null null false']);
+  });
+
   it('pausa a cada ação: uma ação por chamada de next()', () => {
     const process = ScriptProcess.compile(
       'forward()\nturnRight()\nforward()',
