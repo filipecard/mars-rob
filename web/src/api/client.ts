@@ -35,6 +35,14 @@ export class ApiClient {
     return this.#request('POST', '/api/messages', { from, to, text });
   }
 
+  askPosition(from: number, to: number): ReturnType<ApiClient['listMessages']> {
+    return this.#request('POST', '/api/messages', {
+      from,
+      to,
+      kind: 'position',
+    });
+  }
+
   // Erro de sintaxe volta como resultado (status 400), não como exceção
   loadScript(robotId: number, source: string): Promise<LoadScriptResult> {
     return this.#request('POST', `/api/robots/${String(robotId)}/script`, {

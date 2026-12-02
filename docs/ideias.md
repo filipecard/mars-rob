@@ -80,6 +80,28 @@ entre investigar amostras, cruzar o rio ou automatizar a irrigação, conforme o
 receitas que já tiver. Cada objetivo informa o resultado esperado, e o jogador decide a ordem
 e escreve os próprios scripts para alcançá-lo.
 
+## Modos de jogo futuros
+
+### Sandbox solo
+
+Um mundo aberto e sem condição de vitória, onde o jogador pode experimentar ações, testar scripts e automatizar uma frota pelo tempo que quiser. O mapa pode gerar novas regiões conforme os robôs avançam. Cenários diferentes permitem começar com uma base pequena, com muitos recursos ou com o mapa coberto de gelo.
+
+- Permitir colocar e remover gelo em cenários editáveis. Um mapa de gelo que se estende conforme a exploração pode servir para testar rotas longas com o movimento sem custo de bateria que o gelo já oferece.
+- Combinar gelo, areia e outros terrenos para criar rotas com custos diferentes. O jogador pode escolher entre percorrer um caminho curto pela areia, fazer um desvio pelo gelo ou organizar pontos de recarga.
+- Deixar o jogador dividir tarefas entre robôs coletores, exploradores e de apoio, trocar os papéis durante a sessão e experimentar estratégias sem pressão de tempo ou de pontuação.
+
+### Competitivo com frotas programáveis
+
+Uma partida entre jogadores no mesmo mapa, inspirada em battle royale. Os robôs exploram, coletam, melhoram equipamentos e disputam espaço por meio de scripts. Vence a frota que somar mais pontos até o fim da rodada. O jogador escolhe entre especializar robôs como coletores, batedores, lutadores ou unidades de apoio, ou escrever scripts que troquem de função conforme a situação.
+
+- Dar pontos por coletar recursos, revelar casas inéditas para a própria frota e derrubar robôs adversários. Definir pesos que deixem exploração, economia e combate como caminhos para disputar a liderança.
+- Permitir armas e armaduras virtuais com melhorias obtidas durante a partida. Uma frota pode investir em proteção, em alcance ou em robôs leves que evitem confronto e sigam explorando.
+- Fazer o robô derrubado reaparecer em outra região, com recuperação parcial do progresso. Uma possibilidade é preservar o script e a pontuação já obtida, restaurar parte da bateria e perder parte da carga e das melhorias daquele robô.
+- Tratar bateria como parte da estratégia. Scripts podem poupar energia escolhendo rotas pelo gelo, alternar patrulha e recarga ou tentar reduzir temporariamente a energia de robôs rivais. O adversário pode responder desviando a rota, recuando ou mandando outro robô assumir a tarefa.
+- Variar o terreno e a distribuição dos recursos entre partidas. Um mapa aberto de gelo favorece expedições longas, enquanto regiões de areia valorizam rotas eficientes, recargas e trabalho em equipe.
+
+Essas ideias ficam para desenvolvimento futuro. A duração das rodadas, os pesos da pontuação, o que se mantém após reaparecer e as regras de edição de terreno em partidas competitivas ficam para prototipagem.
+
 ## Lista histórica de ideias
 
 1. **Comando `ir x,y`**: o robô calcula sozinho o caminho até a posição, desviando dos obstáculos

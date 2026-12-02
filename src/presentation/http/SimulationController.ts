@@ -193,7 +193,10 @@ export class SimulationController {
   async #message(body: unknown): Promise<ApiResponse> {
     const from = numberField(body, 'from');
     const to = numberField(body, 'to');
-    const text = field(body, 'text')?.trim();
+    const asksPosition = field(body, 'kind') === 'position';
+    const text = asksPosition
+      ? 'Qual é a sua posição?'
+      : field(body, 'text')?.trim();
     if (
       from === undefined ||
       to === undefined ||
@@ -222,7 +225,16 @@ export class SimulationController {
       );
     }
     this.#messages.push({ from, to, text, tick: state.tick });
-    if (this.#messages.length > 50) this.#messages.shift();
+    if (asksPosition) {
+      const { x, y } = receiver.map.robot;
+      this.#messages.push({
+        from: to,
+        to: from,
+        text: `Estou em (X: ${String(x)}, Y: ${String(y)}).`,
+        tick: state.tick,
+      });
+    }
+    this.#messages.splice(0, Math.max(0, this.#messages.length - 50));
     await this.#notify([]);
     return { status: 200, body: this.#messages };
   }

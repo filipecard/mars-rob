@@ -3,6 +3,35 @@ import type { Timers } from '../../../../src/presentation/http/Clock.js';
 import { collect, controller } from './httpFixture.js';
 
 describe('SimulationController — rotas', () => {
+  it('registra a pergunta e a posição do destinatário quando os robôs estão lado a lado', async () => {
+    const api = controller();
+    const request = {
+      method: 'POST',
+      path: '/api/messages',
+      body: { from: 1, to: 2, kind: 'position' },
+    };
+    expect(await api.handle(request)).toMatchObject({ status: 400 });
+
+    expect(
+      await api.handle({
+        method: 'POST',
+        path: '/api/orders',
+        body: { line: '1:NNDNNN' },
+      }),
+    ).toMatchObject({ status: 200 });
+    for (let step = 0; step < 6; step++) {
+      await api.handle({ method: 'POST', path: '/api/clock/step', body: {} });
+    }
+
+    expect(await api.handle(request)).toEqual({
+      status: 200,
+      body: [
+        { from: 1, to: 2, text: 'Qual é a sua posição?', tick: 6 },
+        { from: 2, to: 1, text: 'Estou em (X: 3, Y: 3).', tick: 6 },
+      ],
+    });
+  });
+
   it('seleciona um dos cinco espaços rápidos e recusa itens indisponíveis', async () => {
     const api = controller();
     const path = '/api/robots/1/quick-slot';

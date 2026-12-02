@@ -98,6 +98,9 @@ export function App() {
               onSend={async (from, to, text) => {
                 setMessages(await api.sendMessage(from, to, text));
               }}
+              onAskPosition={async (from, to) => {
+                setMessages(await api.askPosition(from, to));
+              }}
             />
           )}
           <main className="robots">
@@ -385,33 +388,41 @@ function MessagePanel({
   robots,
   messages,
   onSend,
+  onAskPosition,
 }: {
   robots: import('./api/types.js').RobotStatusDTO[];
   messages: { from: number; to: number; text: string; tick: number }[];
   onSend: (from: number, to: number, text: string) => Promise<void>;
+  onAskPosition: (from: number, to: number) => Promise<void>;
 }) {
-  const [from, setFrom] = useState(robots[0]?.id ?? 1);
-  const [to, setTo] = useState(robots[1]?.id ?? 2);
+  const [selectedFrom, setFrom] = useState(robots[0]?.id);
+  const [selectedTo, setTo] = useState(robots[1]?.id);
+  const from =
+    robots.find((robot) => robot.id === selectedFrom)?.id ?? robots[0]?.id;
+  const recipients = robots.filter((robot) => robot.id !== from);
+  const to =
+    recipients.find((robot) => robot.id === selectedTo)?.id ??
+    recipients[0]?.id;
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
+  const showError = (error: unknown): void => {
+    setFeedback(
+      error instanceof Error ? error.message : 'Não foi possível enviar.',
+    );
+  };
   return (
     <section className="message-panel" aria-label="Mensagens entre robôs">
       <h2>Comunicação entre robôs</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          if (from === undefined || to === undefined) return;
           void onSend(from, to, text)
             .then(() => {
               setText('');
               setFeedback('Mensagem entregue.');
             })
-            .catch((error: unknown) => {
-              setFeedback(
-                error instanceof Error
-                  ? error.message
-                  : 'Não foi possível enviar.',
-              );
-            });
+            .catch(showError);
         }}
       >
         <label>
@@ -437,13 +448,11 @@ function MessagePanel({
               setTo(Number(event.target.value));
             }}
           >
-            {robots
-              .filter((robot) => robot.id !== from)
-              .map((robot) => (
-                <option key={robot.id} value={robot.id}>
-                  Robô {robot.id}
-                </option>
-              ))}
+            {recipients.map((robot) => (
+              <option key={robot.id} value={robot.id}>
+                Robô {robot.id}
+              </option>
+            ))}
           </select>
         </label>
         <input
@@ -457,6 +466,19 @@ function MessagePanel({
         />
         <button type="submit" disabled={!text.trim()}>
           Enviar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (from === undefined || to === undefined) return;
+            void onAskPosition(from, to)
+              .then(() => {
+                setFeedback('Posição recebida.');
+              })
+              .catch(showError);
+          }}
+        >
+          Perguntar posição
         </button>
       </form>
       {feedback && <p role="status">{feedback}</p>}
