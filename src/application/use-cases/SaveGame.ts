@@ -76,8 +76,11 @@ export class LoadGame {
   async importSnapshot(raw: unknown): Promise<{ ok: true; tick: number } | { ok: false; error: 'INVALID_SAVE' }> {
     let simulation: Simulation;
     try {
+      if (typeof raw !== 'object' || raw === null || !('version' in raw) || raw.version !== 1) {
+        return { ok: false, error: 'INVALID_SAVE' };
+      }
       const snapshot = raw as SimulationSnapshot;
-      if (snapshot.version !== 1 || !Number.isSafeInteger(snapshot.tick) || snapshot.tick < 0) {
+      if (!Number.isSafeInteger(snapshot.tick) || snapshot.tick < 0) {
         return { ok: false, error: 'INVALID_SAVE' };
       }
       // O mundo volta a sortear a partir de semente + tick: carregar o mesmo jogo

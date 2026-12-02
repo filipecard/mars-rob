@@ -352,9 +352,12 @@ export class World implements Terrain {
     ];
     const queue = [this.base];
     const seen = new Set([keyOf(this.base)]);
-    for (let index = 0; index < queue.length && supplies.length > 0; index++) {
-      const cell = queue[index]!;
-      if (!this.isBase(cell) && !this.#starterPlot(cell) && this.placeItem(cell, supplies[0]!)) supplies.shift();
+    for (const cell of queue) {
+      const item = supplies[0];
+      if (item === undefined) break;
+      if (!this.isBase(cell) && !this.#starterPlot(cell) && this.placeItem(cell, item)) {
+        supplies.shift();
+      }
       for (const next of sideNeighbors(cell)) {
         if (this.contains(next) && !this.isBlocked(next) && !seen.has(keyOf(next))) {
           seen.add(keyOf(next));
@@ -449,8 +452,7 @@ export class World implements Terrain {
           const queue = [start];
           seen.add(keyOf(start));
           let leaks = false;
-          for (let index = 0; index < queue.length; index++) {
-            const cell = queue[index]!;
+          for (const cell of queue) {
             for (let dy = -1; dy <= 1; dy++) {
               for (let dx = -1; dx <= 1; dx++) {
                 if (dx === 0 && dy === 0) continue;
@@ -525,8 +527,8 @@ export class World implements Terrain {
       const [x = 0, y = 0] = key.split(',').map(Number);
       return this.nearRiver(Position.create(x, y));
     }).map(([key]) => key);
-    for (let index = 0; index < queue.length; index++) {
-      const [x = 0, y = 0] = queue[index]!.split(',').map(Number);
+    for (const position of queue) {
+      const [x = 0, y = 0] = position.split(',').map(Number);
       for (const neighbor of sideNeighbors(Position.create(x, y))) {
         const key = keyOf(neighbor);
         if (reached.has(key)) continue;
@@ -619,7 +621,10 @@ export class World implements Terrain {
       a.y - b.y || a.x - b.x,
     );
     if (cells.length < loose.length) return false;
-    loose.forEach((item, index) => this.#items.set(keyOf(cells[index]!), item));
+    for (const [index, cell] of cells.slice(0, loose.length).entries()) {
+      const item = loose[index];
+      if (item !== undefined) this.#items.set(keyOf(cell), item);
+    }
     return true;
   }
 

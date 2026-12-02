@@ -16,7 +16,7 @@ export function SaveControls({ api }: { api: ApiClient }) {
       const timestamp = new Date().toISOString().replaceAll(':', '-');
       link.download = `mars-rob-${timestamp}.json`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      setTimeout(() => { URL.revokeObjectURL(url); }, 1_000);
       setMessage('Arquivo de mundo pronto para baixar.');
     } catch {
       setMessage('Não foi possível salvar o mundo.');

@@ -61,9 +61,7 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
     world.warehouse.add('stone');
     world.warehouse.add('stone');
     const events = run(simulation, `print(recipe('madeira')); craft('oxygenCylinder'); hold('oxygenCylinder'); forward(); oxygenate()`);
-    expect(events).toContainEqual(expect.objectContaining({
-      kind: 'printed', text: expect.stringContaining('oxygenCylinder'),
-    }));
+    expect(events.some((event) => event.kind === 'printed' && event.text.includes('oxygenCylinder'))).toBe(true);
     expect(events.some((event) => event.kind === 'failed')).toBe(false);
     expect(world.describe(at(0, 1)).ground).toBe('oxygen');
     expect(world.hasOxygen(at(0, 2))).toBe(false);
@@ -76,9 +74,11 @@ describe('Simulation — bateria, coleta, mineração e melhorias', () => {
 
   it('consulta receitas pelo nome exibido no inventário', () => {
     const { simulation } = setup();
-    const printed = run(simulation, `print(recipe('Galhos')); print(recipe('Pedras'))`);
-    expect(printed).toContainEqual(expect.objectContaining({ text: expect.stringContaining('product: axe') }));
-    expect(printed).toContainEqual(expect.objectContaining({ text: expect.stringContaining('product: bridge') }));
+    const printed = run(simulation, `print(recipe('Galhos')); print(recipe('Pedras'))`)
+      .filter((event) => event.kind === 'printed')
+      .map((event) => event.text);
+    expect(printed.some((line) => line.includes('product: axe'))).toBe(true);
+    expect(printed.some((line) => line.includes('product: bridge'))).toBe(true);
   });
 
   it('respeita o item na mão, a capacidade dos cilindros e a casa sob o robô', () => {

@@ -135,10 +135,10 @@ function RecipePanel({ state, book }: { state: SimulationDTO; book: NonNullable<
   return (
     <section className="recipe-panel" aria-label="Busca de receitas">
       <label>Pesquisar por material
-        <input type="search" value={query} placeholder="Ex.: Galhos" onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" value={query} placeholder="Ex.: Galhos" onChange={(event) => { setQuery(event.target.value); }} />
       </label>
       {suggested.length > 0 && <div className="recipe-suggestions" aria-label="Materiais no inventário">
-        {suggested.map((item) => <button key={item} type="button" onClick={() => setQuery(book.materials[item])}>{book.materials[item]}</button>)}
+        {suggested.map((item) => <button key={item} type="button" onClick={() => { setQuery(book.materials[item]); }}>{book.materials[item]}</button>)}
       </div>}
       <p>No script, use <code>print(recipe('Galhos'))</code>.</p>
       {recipes.length === 0 ? <p>Nenhuma receita descoberta usa esse material.</p> : <ul>
@@ -232,7 +232,7 @@ function MessagePanel({ robots, messages, onSend }: { robots: import('./api/type
   const [to, setTo] = useState(robots[1]?.id ?? 2);
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
-  return <section className="message-panel" aria-label="Mensagens entre robôs"><h2>Comunicação entre robôs</h2><form onSubmit={(event) => { event.preventDefault(); void onSend(from, to, text).then(() => { setText(''); setFeedback('Mensagem entregue.'); }).catch((error: unknown) => setFeedback(error instanceof Error ? error.message : 'Não foi possível enviar.')); }}><label>De <select value={from} onChange={(event) => setFrom(Number(event.target.value))}>{robots.map((robot) => <option key={robot.id} value={robot.id}>Robô {robot.id}</option>)}</select></label><label>Para <select value={to} onChange={(event) => setTo(Number(event.target.value))}>{robots.filter((robot) => robot.id !== from).map((robot) => <option key={robot.id} value={robot.id}>Robô {robot.id}</option>)}</select></label><input aria-label="Mensagem" maxLength={240} value={text} onChange={(event) => setText(event.target.value)} placeholder="Escreva uma mensagem (até 240 caracteres)"/><button type="submit" disabled={!text.trim()}>Enviar</button></form>{feedback && <p role="status">{feedback}</p>}<ul>{messages.slice(-8).map((message, index) => <li key={`${message.tick}-${message.from}-${index}`}>Tick {message.tick} · Robô {message.from} → {message.to}: {message.text}</li>)}</ul></section>;
+  return <section className="message-panel" aria-label="Mensagens entre robôs"><h2>Comunicação entre robôs</h2><form onSubmit={(event) => { event.preventDefault(); void onSend(from, to, text).then(() => { setText(''); setFeedback('Mensagem entregue.'); }).catch((error: unknown) => { setFeedback(error instanceof Error ? error.message : 'Não foi possível enviar.'); }); }}><label>De <select value={from} onChange={(event) => { setFrom(Number(event.target.value)); }}>{robots.map((robot) => <option key={robot.id} value={robot.id}>Robô {robot.id}</option>)}</select></label><label>Para <select value={to} onChange={(event) => { setTo(Number(event.target.value)); }}>{robots.filter((robot) => robot.id !== from).map((robot) => <option key={robot.id} value={robot.id}>Robô {robot.id}</option>)}</select></label><input aria-label="Mensagem" maxLength={240} value={text} onChange={(event) => { setText(event.target.value); }} placeholder="Escreva uma mensagem (até 240 caracteres)"/><button type="submit" disabled={!text.trim()}>Enviar</button></form>{feedback && <p role="status">{feedback}</p>}<ul>{messages.slice(-8).map((message, index) => <li key={`${message.tick}-${message.from}-${index}`}>Tick {message.tick} · Robô {message.from} → {message.to}: {message.text}</li>)}</ul></section>;
 }
 
 function ProgressPanel({ state }: { state: import('./api/types.js').SimulationDTO }) {

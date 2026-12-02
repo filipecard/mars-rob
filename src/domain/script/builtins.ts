@@ -209,7 +209,7 @@ export function builtinScope(host: RobotHost): Scope {
       let complete = true;
       for (const kind of path) {
         const { x: fromX, y: fromY } = host.self();
-        const attempt = `${fromX},${fromY},${kind}`;
+        const attempt = `${String(fromX)},${String(fromY)},${kind}`;
         if (blocked.has(attempt)) return false;
         if (!(yield { kind })) {
           blocked.add(attempt);

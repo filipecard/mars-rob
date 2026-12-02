@@ -148,7 +148,7 @@ export const MapGrid = memo(function MapGrid({
       }
     };
     viewport.addEventListener('wheel', zoomWithWheel, { passive: false });
-    return () => viewport.removeEventListener('wheel', zoomWithWheel);
+    return () => { viewport.removeEventListener('wheel', zoomWithWheel); };
   }, [cellSize]);
 
   const setZoom = (value: number): void => {

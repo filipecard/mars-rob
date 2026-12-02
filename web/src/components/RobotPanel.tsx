@@ -166,7 +166,7 @@ export function RobotPanel({ robot, materialNames, outputs, api, baseMenu, runti
           <section className="script-output" aria-label={`Saídas do robô ${robot.id}`}>
             <header>
               <h3>Saídas</h3>
-              <button type="button" disabled={!outputs.some((line) => line.robot === robot.id)} onClick={() => onClearOutputs(robot.id)}>Limpar</button>
+              <button type="button" disabled={!outputs.some((line) => line.robot === robot.id)} onClick={() => { onClearOutputs(robot.id); }}>Limpar</button>
             </header>
             {outputs.filter((line) => line.robot === robot.id).length === 0 ? (
               <p className="script-output-empty">Chame <code>inventory()</code> ou <code>warehouse()</code> no script para listar os itens aqui.</p>
@@ -210,6 +210,7 @@ function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'ap
   const [message, setMessage] = useState('');
   const quick = robot.quick;
   if (!quick) return null;
+  const selectedItem = quick.slots[quick.selected];
   const itemName = (item: string): string => materialNames?.[item] ?? QUICK_ITEM_NAMES[item] ?? item;
   const choose = (slot: number, item?: string | null): void => {
     setMessage('');
@@ -228,7 +229,7 @@ function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'ap
             aria-pressed={slot === quick.selected}
             aria-label={`Atalho ${slot + 1}: ${item === null ? 'vazio' : itemName(item)}`}
             title={item === null ? `Atalho ${slot + 1} vazio` : itemName(item)}
-            onClick={() => choose(slot)}
+            onClick={() => { choose(slot); }}
           >
             <span>{slot + 1}</span>
             <small>{item === null ? 'Vazio' : itemName(item)}</small>
@@ -237,11 +238,11 @@ function QuickInventory({ robot, api, materialNames }: Pick<Props, 'robot' | 'ap
       </div>
       <label>
         Item do atalho {quick.selected + 1}
-        <select value={quick.slots[quick.selected] ?? ''} onChange={(event) => choose(quick.selected, event.target.value || null)}>
+        <select value={quick.slots[quick.selected] ?? ''} onChange={(event) => { choose(quick.selected, event.target.value || null); }}>
           <option value="">Vazio</option>
           {quick.available.map((item) => <option key={item} value={item}>{itemName(item)}</option>)}
-          {quick.slots[quick.selected] != null && !quick.available.includes(quick.slots[quick.selected]!) && (
-            <option value={quick.slots[quick.selected]!}>{itemName(quick.slots[quick.selected]!)} (indisponível)</option>
+          {selectedItem != null && !quick.available.includes(selectedItem) && (
+            <option value={selectedItem}>{itemName(selectedItem)} (indisponível)</option>
           )}
         </select>
       </label>
