@@ -31,6 +31,90 @@ function run(target: World, ticks: number, isOccupied = nobody): void {
 }
 
 describe('World — base e chão — RN23', () => {
+  it('só declara a colônia pronta após colher, irrigar, pressurizar e armazenar alimento', () => {
+    const w = world();
+    w.startColony();
+    const first = at(3, 0);
+    const second = at(3, 3);
+    for (const center of [first, second]) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          if (dx === 0 && dy === 0) continue;
+          const wall = center.translate(dx, dy);
+          w.takeItem(wall);
+          expect(w.build(wall, 'oxygen')).toBe(true);
+        }
+      }
+    }
+    const wall = at(2, 0);
+    expect(w.build(wall, 'pipe')).toBe(true);
+    expect(w.build(at(2, -2), 'pump')).toBe(true);
+    expect(w.build(at(2, -1), 'pipe')).toBe(true);
+    expect(w.till(first)).toBe(true);
+    expect(w.sow(first, 'wheatSeed')).toBe(true);
+    for (let index = 0; index < 4; index++) w.warehouse.add('wheat');
+    expect(w.colonyProgress).toMatchObject({
+      oxygen: 2,
+      irrigation: true,
+      ready: false,
+    });
+    run(w, 6);
+    expect(w.harvest(first)).toBe('wheatSeed');
+    expect(w.colonyProgress?.ready).toBe(false);
+    w.warehouse.add('wheat');
+    expect(w.colonyProgress?.ready).toBe(true);
+  });
+
+  it('converte cilindros legados e tolera campos antigos ausentes na colônia', () => {
+    const original = world();
+    original.startColony();
+    const snapshot = original.snapshot();
+    if (snapshot.colony === undefined)
+      throw new Error('esperava uma colônia ativa');
+    delete snapshot.colony.wallPipes;
+    delete snapshot.colony.bridges;
+    Object.assign(snapshot.warehouse, { oxygenKit: 9, obsolete: 20 });
+    const restored = World.restore(snapshot, seededRandom(7));
+    expect(restored.warehouse.count('oxygenCylinder')).toBe(2);
+    expect(restored.warehouse.list()).toEqual([
+      'wheatSeed',
+      'wheatSeed',
+      'wheatSeed',
+      'wheatSeed',
+      'oxygenCylinder',
+      'oxygenCylinder',
+    ]);
+    expect(restored.colonyProgress).toMatchObject({
+      tutorial: 0,
+      bridge: false,
+    });
+  });
+
+  it('valida estruturas junto ao rio e aceita um tubo por segmento de parede', () => {
+    const w = world();
+    w.startColony();
+    expect(w.research('wheat')).toBe(false);
+    expect(w.build(at(4, 4), 'bridge')).toBe(false);
+    expect(w.build(at(4, 4), 'pump')).toBe(false);
+    expect(w.build(at(4, 4), 'oxygen')).toBe(true);
+    expect(w.build(at(4, 4), 'pipe')).toBe(true);
+    expect(w.build(at(4, 4), 'pipe')).toBe(false);
+    expect(w.describe(at(4, 4)).ground).toBe('oxygen');
+    expect(w.harvest(at(4, 4))).toBeNull();
+  });
+
+  it('preserva o mundo ao repetir a inicialização e recusa uma malha pequena', () => {
+    const small = world({}, Grid.square(2));
+    small.startColony();
+    expect(small.colonyProgress).toBeNull();
+    const w = world();
+    w.startColony();
+    w.tutorialStep(0);
+    const snapshot = w.snapshot();
+    w.startColony();
+    expect(w.snapshot()).toEqual(snapshot);
+  });
+
   it('restaura saves antigos sem dados opcionais do mundo ou tipos de recurso', () => {
     const original = world();
     original.plantTree([at(3, 3)]);

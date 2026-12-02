@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ListSaves,
   LoadGame,
@@ -28,6 +28,32 @@ function repository(): {
 }
 
 describe('SaveGame', () => {
+  it('rejeita importação sem robôs e mantém a simulação ativa', async () => {
+    const repo = repository();
+    const save = vi.spyOn(repo, 'save');
+    const store = new MemorySaveStore();
+    const loader = new LoadGame(repo, store, () => () => 0.5);
+    const snapshot = await new SaveGame(repo, store).exportSnapshot();
+    const invalid = { ...snapshot, robots: [], scripts: [] };
+    expect(await loader.importSnapshot(invalid)).toEqual({
+      ok: false,
+      error: 'INVALID_SAVE',
+    });
+    expect(await repo.get()).toBe(repo.current);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('rejeita saves com tick negativo ou fracionário', async () => {
+    const repo = repository();
+    const store = new MemorySaveStore();
+    const loader = new LoadGame(repo, store, () => () => 0.5);
+    for (const tick of [-1, 0.5]) {
+      expect(
+        await loader.importSnapshot({ ...repo.current.snapshot(), tick }),
+      ).toEqual({ ok: false, error: 'INVALID_SAVE' });
+    }
+  });
+
   it('recusa nomes fora do formato', async () => {
     const repo = repository();
     const store = new MemorySaveStore();

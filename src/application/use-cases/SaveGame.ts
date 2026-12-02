@@ -84,7 +84,10 @@ export class LoadGame {
         typeof raw !== 'object' ||
         raw === null ||
         !('version' in raw) ||
-        raw.version !== 1
+        raw.version !== 1 ||
+        !('robots' in raw) ||
+        !Array.isArray(raw.robots) ||
+        raw.robots.length === 0
       ) {
         return { ok: false, error: 'INVALID_SAVE' };
       }

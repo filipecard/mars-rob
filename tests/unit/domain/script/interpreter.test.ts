@@ -28,6 +28,36 @@ function runtimeError(source: string): ScriptRuntimeError {
 }
 
 describe('ScriptProcess — ações e ticks', () => {
+  it('imprime a identidade de funções, classes e objetos aninhados', () => {
+    expect(
+      printed(`
+      function preparar() {}
+      class Vazio {}
+      class Carga {
+        constructor() { this.item = new Vazio(); }
+      }
+      let caixa = new Carga();
+      print(type(preparar), type(forward), type(Vazio), type(caixa));
+      print(preparar, forward, Vazio, new Vazio(), caixa, self);
+    `),
+    ).toEqual([
+      'function function class Carga',
+      'function preparar function forward class Vazio Vazio {} Carga { item: Vazio } robot 1',
+    ]);
+  });
+
+  it('analisa uma casa com uma única unidade e completa o percurso adjacente', () => {
+    const host = new FakeHost();
+    host.cellAt = (x, y) => ({ ...new FakeHost().cellAt(x, y), item: 'stone' });
+    host.nextToPath = ['forward', 'stepRight'];
+    const result = runScript('print(analyze(2, 3), goNextTo(2, 3));', { host });
+    expect(result.actions).toEqual([
+      { kind: 'forward' },
+      { kind: 'stepRight' },
+    ]);
+    expect(host.printed).toEqual(['[stone] true']);
+  });
+
   it.each([
     ['analyze(1)', 'use analyze() ou analyze(x, y)'],
     ['analyze(1, 2, 3)', 'de 0 a 2 argumento(s)'],

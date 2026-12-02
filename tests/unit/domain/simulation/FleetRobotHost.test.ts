@@ -254,6 +254,33 @@ describe('FleetRobotHost.nearestUnknown — RN22', () => {
 });
 
 describe('FleetRobotHost — recursos do mundo', () => {
+  it('encontra a casa adjacente a um alvo e recusa alvos fora da malha', () => {
+    const fleet = Fleet.place(Grid.square(4), [{ position: at(0, 0) }]);
+    const host = new FleetRobotHost(fleet, 1, () => undefined);
+    expect(host.pathNextTo(0, 2)).toEqual(['forward']);
+    expect(host.pathNextTo(0, 5)).toBeNull();
+    expect(host.pathNextTo(4, 4)).toBeNull();
+  });
+
+  it('só oferece receitas desbloqueadas e informa a ferramenta na mão', () => {
+    const world = World.create(Grid.square(4), STATIC_WORLD_SETTINGS);
+    const fleet = Fleet.place(world, [{ position: at(0, 0) }]);
+    const host = new FleetRobotHost(fleet, 1, () => undefined);
+    const robot = fleet.robot(1);
+    expect(host.recipes('copper').map(({ product }) => product)).not.toContain(
+      'pump',
+    );
+    world.warehouse.add('wheat');
+    expect(world.research('wheat')).toBe(true);
+    expect(host.recipes('copper').map(({ product }) => product)).toContain(
+      'pump',
+    );
+    expect(host.heldItem()).toBeNull();
+    robot.applyUpgrade('axe');
+    expect(robot.selectQuickSlot(0, 'axe')).toBe(true);
+    expect(host.heldItem()).toBe('axe');
+  });
+
   it('acha itens por tipo e jazidas conhecidas, e devolve null quando não há correspondência', () => {
     const world = World.create(Grid.square(4), STATIC_WORLD_SETTINGS);
     world.placeItem(at(0, 1), 'branch');

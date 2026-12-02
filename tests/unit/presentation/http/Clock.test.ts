@@ -31,6 +31,23 @@ function fakeTimers(): Timers & {
 }
 
 describe('Clock — RN17', () => {
+  it('usa os timers padrão e cancela o intervalo ao pausar', async () => {
+    vi.useFakeTimers();
+    const tick = vi.fn(() => Promise.resolve());
+    const clock = new Clock(tick);
+    try {
+      clock.play();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(tick).toHaveBeenCalledTimes(2);
+      clock.pause();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(tick).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.pause();
+      vi.useRealTimers();
+    }
+  });
+
   it('começa pausado, na velocidade padrão', () => {
     const clock = new Clock(() => Promise.resolve(), { timers: fakeTimers() });
 

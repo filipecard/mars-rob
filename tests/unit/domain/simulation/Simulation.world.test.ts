@@ -9,6 +9,7 @@ import {
   type SimulationEvent,
 } from '../../../../src/domain/simulation/Simulation.js';
 import { Grid } from '../../../../src/domain/value-objects/Grid.js';
+import { Obstacle } from '../../../../src/domain/value-objects/Obstacle.js';
 import { Position } from '../../../../src/domain/value-objects/Position.js';
 import {
   STATIC_WORLD_SETTINGS,
@@ -24,10 +25,11 @@ function setup(
     warehouse?: number;
     solarEvery?: number;
     position?: Position;
+    grid?: Grid;
   } = {},
 ) {
   const world = World.create(
-    Grid.square(4),
+    options.grid ?? Grid.square(4),
     { ...STATIC_WORLD_SETTINGS, warehouse: options.warehouse ?? 50 },
     () => 0.5,
   );
@@ -54,6 +56,137 @@ function run(simulation: Simulation, source: string): SimulationEvent[] {
 }
 
 describe('Simulation — bateria, coleta, mineração e melhorias', () => {
+  it('avança as primeiras missões com exploração, estoque, ferramentas e água', () => {
+    const { world, simulation } = setup({ battery: 80 });
+    world.startColony();
+    for (let index = 0; index < 7; index++) world.warehouse.add('branch');
+    for (let index = 0; index < 4; index++) world.warehouse.add('stone');
+    run(
+      simulation,
+      `print('olá'); forward(); backward(); craft('axe'); craft('pickaxe')`,
+    );
+    expect(world.colonyProgress?.tutorial).toBe(4);
+
+    run(simulation, 'forward(); captureWater(); backward()');
+    expect(world.colonyProgress?.tutorial).toBe(5);
+    expect(simulation.fleet.robot(1).cargo.count('water')).toBe(1);
+  });
+
+  it('conserva carga e estoque quando não há casa livre para descarte', () => {
+    const { world, simulation } = setup({ grid: Grid.square(1) });
+    const robot = simulation.fleet.robot(1);
+    robot.cargo.add('stone');
+    world.warehouse.add('stone');
+    for (let x = -1; x <= 1; x++) {
+      for (let y = -1; y <= 1; y++) {
+        if (x !== 0 || y !== 0)
+          expect(world.placeItem(at(x, y), 'branch')).toBe(true);
+      }
+    }
+    const failed = run(
+      simulation,
+      "discard('stone'); discardAll(); discardWarehouse('stone'); withdraw('branch')",
+    ).filter((event) => event.kind === 'failed');
+    expect(failed.map(({ action, reason }) => [action, reason])).toEqual([
+      ['discard', 'full'],
+      ['discardAll', 'full'],
+      ['discardWarehouse', 'full'],
+      ['withdraw', 'nothing'],
+    ]);
+    expect(world.itemCount).toBe(8);
+    expect(robot.cargo.list()).toEqual(['stone']);
+    expect(world.warehouse.list()).toEqual(['stone']);
+  });
+
+  it.each([
+    ['iron', 2],
+    ['gold', 3],
+    ['diamond', 4],
+  ] as const)('exige para %s uma picareta de nível %i', (mineral, level) => {
+    const { world, simulation } = setup({ position: at(2, 1) });
+    const robot = simulation.fleet.robot(1);
+    const deposit = at(2, 2);
+    world.addOre(deposit, 2, mineral);
+    for (let index = 1; index < level; index++) robot.applyUpgrade('pickaxe');
+    expect(run(simulation, "hold('pickaxe'); mine()")).toContainEqual(
+      expect.objectContaining({
+        kind: 'failed',
+        action: 'mine',
+        reason: 'noTool',
+      }),
+    );
+    expect(robot.cargo.count(mineral)).toBe(0);
+    robot.applyUpgrade('pickaxe');
+    expect(run(simulation, 'mine()')).toContainEqual(
+      expect.objectContaining({
+        kind: 'mined',
+        item: mineral,
+        depleted: false,
+      }),
+    );
+    expect(robot.cargo.count(mineral)).toBe(1);
+  });
+
+  it.each([true, false])(
+    'quebra a rocha com carga cheia = %s e conserva a pedra',
+    (full) => {
+      const rock = at(2, 2);
+      const position = at(2, 1);
+      const grid = Grid.square(4, [Obstacle.create([rock])]);
+      const { world, simulation } = setup({ grid, position, cargo: 1 });
+      const robot = simulation.fleet.robot(1);
+      robot.applyUpgrade('pickaxe');
+      if (full) robot.cargo.add('log');
+      const events = run(simulation, "hold('pickaxe'); mine()");
+      const mined = events.find((event) => event.kind === 'rockMined');
+      expect(mined?.dropped).toBe(full ? true : undefined);
+      expect(world.isBlocked(rock)).toBe(false);
+      expect(robot.cargo.count('stone')).toBe(full ? 0 : 1);
+      expect(world.itemsAt(position)).toEqual(full ? ['stone'] : []);
+    },
+  );
+
+  it('recusa captura de água quando a carga não comporta mais uma pilha', () => {
+    const { world, simulation } = setup({ position: at(2, 1), cargo: 1 });
+    world.startColony();
+    const robot = simulation.fleet.robot(1);
+    robot.cargo.add('log');
+    expect(run(simulation, 'captureWater()')).toContainEqual(
+      expect.objectContaining({
+        kind: 'failed',
+        action: 'captureWater',
+        reason: 'full',
+      }),
+    );
+    expect(robot.cargo.list()).toEqual(['log']);
+  });
+
+  it('salva e reinicia o script ativo e descarta scripts antigos com erro de sintaxe', () => {
+    const { simulation } = setup();
+    simulation.loadScript(1, "print('início'); forward(); wait()");
+    simulation.advance();
+    const snapshot = simulation.snapshot();
+    expect(snapshot.scripts).toEqual([
+      { robot: 1, source: "print('início'); forward(); wait()" },
+    ]);
+    const restored = Simulation.restore(snapshot, () => 0.5);
+    expect(restored.tick).toBe(1);
+    expect(restored.advance()).toContainEqual(
+      expect.objectContaining({ kind: 'printed', text: 'início' }),
+    );
+    const old = Simulation.restore(
+      { ...snapshot, scripts: [{ robot: 1, source: 'let =' }] },
+      () => 0.5,
+    );
+    expect(old.idle).toBe(true);
+    expect(() =>
+      Simulation.restore(
+        { ...snapshot, scripts: [{ robot: 9, source: 'wait()' }] },
+        () => 0.5,
+      ),
+    ).toThrow();
+  });
+
   it('valida fabricação e pesquisa e conserva insumos quando o produto não cabe', () => {
     const { world, simulation } = setup({ cargo: 1, battery: 80 });
     const robot = simulation.fleet.robot(1);

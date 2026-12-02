@@ -30,6 +30,45 @@ describe('SimulationController — rotas', () => {
         { from: 2, to: 1, text: 'Estou em (X: 3, Y: 3).', tick: 6 },
       ],
     });
+    const message = { from: 2, to: 1, text: 'Cheguei.' };
+    expect(
+      await api.handle({
+        ...request,
+        body: { ...message, text: '  Cheguei.  ' },
+      }),
+    ).toMatchObject({ status: 200 });
+    const history = await api.handle({
+      ...request,
+      method: 'GET',
+      body: undefined,
+    });
+    expect(history).toMatchObject({
+      status: 200,
+      body: [
+        { from: 1, to: 2, text: 'Qual é a sua posição?' },
+        { from: 2, to: 1, text: 'Estou em (X: 3, Y: 3).' },
+        message,
+      ],
+    });
+  });
+
+  it('rejeita mensagens vazias, longas ou destinadas a um robô inexistente', async () => {
+    const api = controller();
+    const request = { method: 'POST', path: '/api/messages' };
+    for (const text of [undefined, '  ', 'a'.repeat(241), 30]) {
+      expect(
+        await api.handle({ ...request, body: { from: 1, to: 2, text } }),
+      ).toMatchObject({ status: 400 });
+    }
+    expect(
+      await api.handle({
+        ...request,
+        body: { from: 1, to: 99, kind: 'position' },
+      }),
+    ).toMatchObject({ status: 404 });
+    expect(
+      await api.handle({ ...request, method: 'GET', body: undefined }),
+    ).toEqual({ status: 200, body: [] });
   });
 
   it('seleciona um dos cinco espaços rápidos e recusa itens indisponíveis', async () => {
