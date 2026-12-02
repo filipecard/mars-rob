@@ -2,6 +2,18 @@ import { shuffle, type Random } from '../services/random.js';
 import { allFreeCellsConnected, corners, Grid } from '../value-objects/Grid.js';
 import { keyOf, Obstacle, sideNeighbors } from '../value-objects/Obstacle.js';
 import { Position } from '../value-objects/Position.js';
+import {
+  enclosedOxygenAreas,
+  irrigatedCells,
+  type OxygenAreas,
+} from './ColonyNetworks.js';
+import { FarmPlots } from './FarmPlots.js';
+import { GroundItems } from './GroundItems.js';
+import {
+  DEFAULT_WORLD_SETTINGS,
+  STATIC_WORLD_SETTINGS,
+  type WorldSettings,
+} from './WorldSettings.js';
 import { Inventory } from './Inventory.js';
 import {
   RECIPES,
@@ -9,71 +21,15 @@ import {
   type FarmPlot,
   type Seed,
 } from './Colony.js';
-import {
-  isLooseItem,
-  itemFromSave,
-  type ItemCounts,
-  type ItemKind,
-} from './Item.js';
+import { itemFromSave, type ItemCounts, type ItemKind } from './Item.js';
 import type { CellSnapshot, Ground, Terrain } from './Terrain.js';
 import { WAREHOUSE_PER_LEVEL } from './Upgrade.js';
 
-// RN23, RN26, RN27: números do mundo. "Every" e "lifespan" iguais a 0 querem dizer "nunca".
-export interface WorldSettings {
-  // Pedras soltas no chão quando o mundo nasce
-  stones: number;
-  initialTrees: number;
-  initialOres: number;
-  // Em média, uma árvore (ou jazida) nova a cada N ticks
-  treeEvery: number;
-  oreEvery: number;
-  maxTrees: number;
-  maxOres: number;
-  // A árvore ganha uma casa a cada N ticks, até treeMaxCells
-  treeGrowEvery: number;
-  treeMaxCells: number;
-  // Árvore com 3 casas ou mais solta um galho em volta a cada N ticks
-  branchEvery: number;
-  // Ticks até a árvore cair (cada árvore vive entre 1x e 1,5x isso)
-  treeLifespan: number;
-  // Quantas vezes uma jazida pode ser minerada
-  oreUses: number;
-  // Capacidade inicial do armazém da base
-  warehouse: number;
-}
-
-export const DEFAULT_WORLD_SETTINGS: WorldSettings = {
-  stones: 40,
-  initialTrees: 10,
-  initialOres: 6,
-  treeEvery: 40,
-  oreEvery: 80,
-  maxTrees: 20,
-  maxOres: 10,
-  treeGrowEvery: 30,
-  treeMaxCells: 5,
-  branchEvery: 20,
-  treeLifespan: 400,
-  oreUses: 3,
-  warehouse: 10,
-};
-
-// Mundo parado: só a malha e a base (usado quando a frota recebe uma Grid pronta)
-export const STATIC_WORLD_SETTINGS: WorldSettings = {
-  stones: 0,
-  initialTrees: 0,
-  initialOres: 0,
-  treeEvery: 0,
-  oreEvery: 0,
-  maxTrees: 0,
-  maxOres: 0,
-  treeGrowEvery: 0,
-  treeMaxCells: 1,
-  branchEvery: 0,
-  treeLifespan: 0,
-  oreUses: 3,
-  warehouse: 10,
-};
+export {
+  DEFAULT_WORLD_SETTINGS,
+  STATIC_WORLD_SETTINGS,
+  type WorldSettings,
+} from './WorldSettings.js';
 
 const PLACEMENT_ATTEMPTS = 30;
 const RANDOM_BRANCH_EVERY = 20;
@@ -138,16 +94,15 @@ export class World implements Terrain {
   readonly #treeAt = new Map<string, Tree>();
   readonly #ores = new Map<string, Ore>();
   readonly #minedRocks = new Set<string>();
-  readonly #items = new Map<string, ItemKind>();
-  readonly #miningDrops = new Map<string, ItemKind[]>();
+  readonly #groundItems = new GroundItems(this);
   readonly #specialGround = new Map<string, SpecialGround>();
-  readonly #plots = new Map<string, FarmPlot>();
+  readonly #farm = new FarmPlots();
   readonly #wallPipes = new Set<string>();
   readonly #bridges = new Set<string>();
   readonly #researched = new Set<ItemKind>();
   #tutorial: number | null = null;
   #firstHarvest = false;
-  #oxygen: { cells: Set<string>; areas: number } | undefined;
+  #oxygen: OxygenAreas | undefined;
   #warehouseLevel = 0;
   #ticks = 0;
 
@@ -202,13 +157,7 @@ export class World implements Terrain {
         mineral: mineral ?? 'iron',
       });
     }
-    for (const { x, y, item } of snapshot.items) {
-      const restored = itemFromSave(item);
-      if (restored !== undefined) world.#items.set(keyOf({ x, y }), restored);
-    }
-    for (const { x, y, items } of snapshot.miningDrops ?? []) {
-      world.#miningDrops.set(keyOf({ x, y }), [...items]);
-    }
+    world.#groundItems.restore(snapshot);
     for (const { x, y, ground } of snapshot.specialGround ?? []) {
       const key = keyOf({ x, y });
       world.#specialGround.set(key, ground === 'bridge' ? 'river' : ground);
@@ -219,8 +168,7 @@ export class World implements Terrain {
       world.#firstHarvest = snapshot.colony.firstHarvest;
       for (const item of snapshot.colony.researched)
         world.#researched.add(item);
-      for (const [key, plot] of snapshot.colony.plots)
-        world.#plots.set(key, { ...plot });
+      world.#farm.restore(snapshot.colony.plots);
       for (const key of snapshot.colony.wallPipes ?? [])
         world.#wallPipes.add(key);
       for (const key of snapshot.colony.bridges ?? []) world.#bridges.add(key);
@@ -268,20 +216,9 @@ export class World implements Terrain {
         const [x = 0, y = 0] = key.split(',').map(Number);
         return [x, y] as [number, number];
       }),
-      items: [...this.#items].map(([key, item]) => {
-        const [x = 0, y = 0] = key.split(',').map(Number);
-        return { x, y, item };
-      }),
+      ...this.#groundItems.snapshot(),
       warehouse: this.warehouse.counts(),
       warehouseLevel: this.#warehouseLevel,
-      ...(this.#miningDrops.size === 0
-        ? {}
-        : {
-            miningDrops: [...this.#miningDrops].map(([key, items]) => {
-              const [x = 0, y = 0] = key.split(',').map(Number);
-              return { x, y, items: [...items] };
-            }),
-          }),
       specialGround: [...this.#specialGround].map(([key, ground]) => {
         const [x = 0, y = 0] = key.split(',').map(Number);
         return { x, y, ground };
@@ -293,7 +230,7 @@ export class World implements Terrain {
               tutorial: this.#tutorial,
               firstHarvest: this.#firstHarvest,
               researched: [...this.#researched],
-              plots: [...this.#plots].map(([key, plot]) => [key, { ...plot }]),
+              plots: this.#farm.snapshot(),
               wallPipes: [...this.#wallPipes],
               bridges: [...this.#bridges],
             },
@@ -318,13 +255,7 @@ export class World implements Terrain {
   }
 
   get itemCount(): number {
-    return (
-      this.#items.size +
-      [...this.#miningDrops.values()].reduce(
-        (count, items) => count + items.length,
-        0,
-      )
-    );
+    return this.#groundItems.count;
   }
 
   get warehouseLevel(): number {
@@ -383,7 +314,7 @@ export class World implements Terrain {
       if (this.isRock(cell)) this.#minedRocks.add(key);
       this.#ores.delete(key);
       this.#specialGround.delete(key);
-      this.#items.delete(key);
+      this.#groundItems.removeLoose(cell);
     }
     this.#addTree({ cells: starterTree, age: 0, lifespan: 0, wood: 'log' });
     this.#ores.set(keyOf(starterOre), {
@@ -433,9 +364,7 @@ export class World implements Terrain {
   get colonyProgress() {
     if (this.#tutorial === null) return null;
     const irrigated = this.#irrigated();
-    const irrigation = [...this.#plots.keys()].some((key) =>
-      irrigated.has(key),
-    );
+    const irrigation = this.#farm.hasIrrigation(irrigated);
     const oxygen = this.#oxygenAreas().areas;
     const food = this.warehouse.count('wheat') + this.warehouse.count('bean');
     return {
@@ -506,42 +435,12 @@ export class World implements Terrain {
     return this.#oxygenAreas().cells.has(keyOf(position));
   }
 
-  #oxygenAreas(): { cells: Set<string>; areas: number } {
-    if (this.#oxygen) return this.#oxygen;
-    const cells = new Set<string>();
-    const seen = new Set<string>();
-    let areas = 0;
-    if ([...this.#specialGround.values()].includes('oxygen')) {
-      for (let y = this.min; y <= this.max; y++) {
-        for (let x = this.min; x <= this.max; x++) {
-          const start = Position.create(x, y);
-          if (seen.has(keyOf(start)) || this.#groundAt(start) === 'oxygen')
-            continue;
-          const queue = [start];
-          seen.add(keyOf(start));
-          let leaks = false;
-          for (const cell of queue) {
-            for (let dy = -1; dy <= 1; dy++) {
-              for (let dx = -1; dx <= 1; dx++) {
-                if (dx === 0 && dy === 0) continue;
-                const next = cell.translate(dx, dy);
-                const key = keyOf(next);
-                if (!this.contains(next)) leaks = true;
-                else if (!seen.has(key) && this.#groundAt(next) !== 'oxygen') {
-                  seen.add(key);
-                  queue.push(next);
-                }
-              }
-            }
-          }
-          if (!leaks) {
-            areas++;
-            for (const cell of queue) cells.add(keyOf(cell));
-          }
-        }
-      }
-    }
-    this.#oxygen = { cells, areas };
+  #oxygenAreas(): OxygenAreas {
+    this.#oxygen ??= enclosedOxygenAreas(
+      this,
+      (position) => this.#groundAt(position) === 'oxygen',
+      [...this.#specialGround.values()].includes('oxygen'),
+    );
     return this.#oxygen;
   }
 
@@ -553,66 +452,38 @@ export class World implements Terrain {
   }
 
   plotAt(position: Position): Readonly<FarmPlot> | undefined {
-    return this.#plots.get(keyOf(position));
+    return this.#farm.plotAt(position);
   }
 
   till(position: Position): boolean {
-    const key = keyOf(position);
-    if (
-      this.#groundAt(position) !== 'free' ||
-      !this.hasOxygen(position) ||
-      this.#plots.has(key)
-    )
-      return false;
-    this.#plots.set(key, { seed: null, moisture: 0, growth: 0 });
-    return true;
+    return (
+      this.#groundAt(position) === 'free' &&
+      this.hasOxygen(position) &&
+      this.#farm.till(position)
+    );
   }
 
   sow(position: Position, seed: Seed): boolean {
-    const plot = this.#plots.get(keyOf(position));
-    if (!plot || plot.seed !== null) return false;
-    plot.seed = seed;
-    return true;
+    return this.#farm.sow(position, seed);
   }
 
   water(position: Position): boolean {
-    const plot = this.#plots.get(keyOf(position));
-    if (!plot || plot.moisture === 6) return false;
-    plot.moisture = 6;
-    return true;
+    return this.#farm.water(position);
   }
 
   harvest(position: Position): Seed | null {
-    const plot = this.#plots.get(keyOf(position));
-    if (!plot || plot.growth < 6 || plot.seed === null) return null;
-    const { seed } = plot;
-    plot.seed = null;
-    plot.growth = 0;
-    this.#firstHarvest = true;
-    this.tutorialStep(6);
+    const seed = this.#farm.harvest(position);
+    if (seed !== null) {
+      this.#firstHarvest = true;
+      this.tutorialStep(6);
+    }
     return seed;
   }
 
   #irrigated(): Set<string> {
-    const reached = new Set<string>();
-    const queue = [...this.#specialGround]
-      .filter(([key, ground]) => {
-        if (ground !== 'pump') return false;
-        const [x = 0, y = 0] = key.split(',').map(Number);
-        return this.nearRiver(Position.create(x, y));
-      })
-      .map(([key]) => key);
-    for (const position of queue) {
-      const [x = 0, y = 0] = position.split(',').map(Number);
-      for (const neighbor of sideNeighbors(Position.create(x, y))) {
-        const key = keyOf(neighbor);
-        if (reached.has(key)) continue;
-        reached.add(key);
-        if (this.#specialGround.get(key) === 'pipe' || this.#wallPipes.has(key))
-          queue.push(key);
-      }
-    }
-    return reached;
+    return irrigatedCells(this.#specialGround, this.#wallPipes, (position) =>
+      this.nearRiver(position),
+    );
   }
 
   isBase(position: Position): boolean {
@@ -622,98 +493,31 @@ export class World implements Terrain {
   // --- itens (RN25)
 
   itemAt(position: Position): ItemKind | null {
-    const key = keyOf(position);
-    return this.#items.get(key) ?? this.#miningDrops.get(key)?.[0] ?? null;
+    return this.#groundItems.itemAt(position);
   }
 
   itemsAt(position: Position): ItemKind[] {
-    const key = keyOf(position);
-    const item = this.#items.get(key);
-    const drops = this.#miningDrops.get(key) ?? [];
-    return item === undefined ? [...drops] : [item, ...drops];
+    return this.#groundItems.itemsAt(position);
   }
 
   takeItem(position: Position, selection?: ItemKind | number): ItemKind | null {
-    const key = keyOf(position);
-    const item = this.#items.get(key);
-    if (
-      item !== undefined &&
-      (selection === undefined || selection === item || selection === 0)
-    ) {
-      this.#items.delete(key);
-      return item;
-    }
-    const drops = this.#miningDrops.get(key);
-    if (drops === undefined) return null;
-    const index =
-      typeof selection === 'number'
-        ? selection - (item === undefined ? 0 : 1)
-        : selection === undefined
-          ? 0
-          : drops.indexOf(selection);
-    if (!Number.isInteger(index) || index < 0 || index >= drops.length)
-      return null;
-    const [extracted] = drops.splice(index, 1);
-    if (drops.length === 0) this.#miningDrops.delete(key);
-    return extracted ?? null;
+    return this.#groundItems.takeItem(position, selection);
   }
 
   dropItem(position: Position, item: ItemKind): void {
-    const key = keyOf(position);
-    const drops = this.#miningDrops.get(key);
-    if (drops === undefined) this.#miningDrops.set(key, [item]);
-    else drops.push(item);
+    this.#groundItems.dropItem(position, item);
   }
 
-  // Põe o item numa casa livre e sem item; devolve se conseguiu
   placeItem(position: Position, item: ItemKind): boolean {
-    if (
-      !isLooseItem(item) ||
-      !this.contains(position) ||
-      this.isBlocked(position) ||
-      this.itemAt(position) !== null
-    ) {
-      return false;
-    }
-    this.#items.set(keyOf(position), item);
-    return true;
+    return this.#groundItems.placeItem(position, item);
   }
 
-  // Deposita os itens em casas livres, sem alterar a lista se não couberem todos.
   placeItemsNearby(
     center: Position,
     items: readonly ItemKind[],
-    occupied: (position: Position) => boolean = () => false,
+    occupied?: (position: Position) => boolean,
   ): boolean {
-    const loose = items.filter(isLooseItem);
-    if (loose.length === 0) return true;
-    const cells: Position[] = [];
-    for (let y = this.min; y <= this.max; y++) {
-      for (let x = this.min; x <= this.max; x++) {
-        const position = Position.create(x, y);
-        if (
-          !position.equals(center) &&
-          !this.isBlocked(position) &&
-          this.itemAt(position) === null &&
-          !occupied(position)
-        )
-          cells.push(position);
-      }
-    }
-    cells.sort(
-      (a, b) =>
-        Math.abs(a.x - center.x) +
-          Math.abs(a.y - center.y) -
-          (Math.abs(b.x - center.x) + Math.abs(b.y - center.y)) ||
-        a.y - b.y ||
-        a.x - b.x,
-    );
-    if (cells.length < loose.length) return false;
-    for (const [index, cell] of cells.slice(0, loose.length).entries()) {
-      const item = loose[index];
-      if (item !== undefined) this.#items.set(keyOf(cell), item);
-    }
-    return true;
+    return this.#groundItems.placeItemsNearby(center, items, occupied);
   }
 
   // --- jazidas (RN27)
@@ -778,20 +582,8 @@ export class World implements Terrain {
   // Um tick do mundo. `isOccupied` diz onde há robô: nada cresce em cima dele.
   advance(isOccupied: (position: Position) => boolean): void {
     this.#ticks++;
-    if (this.#plots.size > 0) {
-      const irrigated = this.#irrigated();
-      for (const [key, plot] of this.#plots) {
-        if (irrigated.has(key)) plot.moisture = 6;
-        if (
-          this.#oxygenAreas().cells.has(key) &&
-          plot.seed !== null &&
-          plot.moisture > 0 &&
-          plot.growth < 6
-        ) {
-          plot.growth++;
-          plot.moisture--;
-        }
-      }
+    if (this.#farm.hasPlots) {
+      this.#farm.advance(this.#irrigated(), this.#oxygenAreas().cells);
     }
     const { treeGrowEvery, treeMaxCells, branchEvery } = this.settings;
     for (const tree of [...this.#trees]) {
@@ -916,7 +708,7 @@ export class World implements Terrain {
       if (
         !this.#nearBase(cell) &&
         !this.isBlocked(cell) &&
-        !this.#items.has(keyOf(cell)) &&
+        !this.#groundItems.hasLoose(cell) &&
         !this.isBase(cell)
       ) {
         this.#specialGround.set(keyOf(cell), i % 2 === 0 ? 'sand' : 'ice');
@@ -994,9 +786,7 @@ export class World implements Terrain {
   // RN26: um galho numa casa livre em volta da árvore (inclusive na diagonal)
   #dropBranch(tree: Tree, isOccupied: (position: Position) => boolean): void {
     let nearbyBranches = 0;
-    for (const [key, item] of this.#items) {
-      if (item !== 'branch') continue;
-      const [x = 0, y = 0] = key.split(',').map(Number);
+    for (const { x, y } of this.#groundItems.loosePositions('branch')) {
       if (
         tree.cells.some(
           (cell) =>

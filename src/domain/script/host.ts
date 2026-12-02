@@ -35,9 +35,11 @@ export type Action =
     }
   // RN28
   | { kind: 'upgrade'; upgrade: UpgradeKind }
-  | { kind: 'discard'; item: ItemKind | number; count: number }
-  | { kind: 'discardWarehouse'; item: ItemKind | number; count: number }
-  | { kind: 'withdraw'; item: ItemKind | number; count: number }
+  | {
+      kind: 'discard' | 'discardWarehouse' | 'withdraw';
+      item: ItemKind | number;
+      count: number;
+    }
   | { kind: 'shareMap'; to: number }
   // RN20: apaga o mapa do próprio robô
   | { kind: 'forgetMap' };
